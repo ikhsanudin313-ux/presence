@@ -33,3 +33,8 @@ Panduan lengkap: lihat `PANDUAN-INSTALASI.md`.
 - Pembaruan 14: unggah foto pendamping (tampil di ID Card).
 - Pembaruan 15: pengurus bisa punya beberapa dapukan; ID Card menampilkan dapukan bertingkat tertinggi (Daerah > Desa > Kelompok).
 - Pembaruan 16: Data Pengurus menampilkan semua dapukan; filter & pencarian mencakup semua dapukan.
+
+## Pembaruan 17 — Bisa dipasang di HP (PWA)
+- Berkas baru: `manifest.webmanifest`, `sw.js`, folder `icons/`. Semua harus ikut di-push.
+- Android (Chrome): menu ⋮ → Instal aplikasi. iPhone (Safari): Bagikan → Tambah ke Layar Utama.
+- Menu "Pasang di HP" tersedia di sidebar. Aplikasi tetap terbuka saat sinyal buruk; data tetap lewat Apps Script.

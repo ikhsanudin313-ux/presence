@@ -1404,8 +1404,22 @@ function userForm(username) {
 /* ============================================================
    EVENT DELEGASI (satu pendengar untuk seluruh aplikasi)
    ============================================================ */
+/* ---------- PWA: pasang di HP ---------- */
+let DEF_INSTALL = null; const IS_STANDALONE = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEF_INSTALL = e; });
+window.addEventListener('appinstalled', () => { DEF_INSTALL = null; const n = $('#navInstall'); if (n) n.classList.add('hide'); toast('Aplikasi terpasang di HP Anda.'); });
+if (IS_STANDALONE()) { const n = $('#navInstall'); if (n) n.classList.add('hide'); }
+if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => null));
+async function installApp() {
+  if (DEF_INSTALL) { DEF_INSTALL.prompt(); try { await DEF_INSTALL.userChoice; } catch (e) { } DEF_INSTALL = null; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  openModal('<div class="modal-h"><h3>Pasang di HP</h3><button class="btn btn-ghost btn-ic btn-sm" data-act="modalClose" aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div><div class="modal-b">' +
+    (ios ? '<p><b>iPhone / iPad (Safari)</b></p><ol style="padding-left:1.25rem;line-height:1.7"><li>Buka alamat aplikasi ini di <b>Safari</b>.</li><li>Ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li></ol>' :
+      '<p><b>Android (Chrome / Edge)</b></p><ol style="padding-left:1.25rem;line-height:1.7"><li>Buka alamat aplikasi ini di <b>Chrome</b>.</li><li>Ketuk menu <b>⋮</b> di pojok kanan atas.</li><li>Pilih <b>Instal aplikasi</b> (atau <b>Tambahkan ke layar utama</b>).</li><li>Ketuk <b>Instal</b>. Ikon aplikasi muncul di layar HP.</li></ol><p class="help">Pada iPhone: buka di Safari → Bagikan → Tambah ke Layar Utama.</p>') +
+    '</div><div class="modal-f"><button type="button" class="btn btn-pri" data-act="modalClose">Mengerti</button></div>');
+}
 const ACT = {
-  theme: toggleTheme, logout: doLogout, modalClose: closeModal, closeSheet,
+  installApp, theme: toggleTheme, logout: doLogout, modalClose: closeModal, closeSheet,
   goScan: () => navigate('scan'), bimbinganFor: t => bimbinganForm(t.dataset.id), logoClear: () => { LOGO_NEW = ''; cdPreview(); }, goSettings: () => navigate('pengaturan'),
   moreMenu: () => { $('#mSheet').classList.add('on'); $('#sheetBg').classList.add('on'); },
   resync: () => { closeSheet(); refresh(false); },
