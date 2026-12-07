@@ -38,3 +38,9 @@ Panduan lengkap: lihat `PANDUAN-INSTALASI.md`.
 - Berkas baru: `manifest.webmanifest`, `sw.js`, folder `icons/`. Semua harus ikut di-push.
 - Android (Chrome): menu ⋮ → Instal aplikasi. iPhone (Safari): Bagikan → Tambah ke Layar Utama.
 - Menu "Pasang di HP" tersedia di sidebar. Aplikasi tetap terbuka saat sinyal buruk; data tetap lewat Apps Script.
+
+## Pembaruan 18 — Lebih ringan & cepat
+- Sinkron hemat: bila data tidak berubah, server hanya mengirim ±100 byte (bukan seluruh data).
+- Aplikasi dibuka seketika dari cache HP; pembaruan diunduh diam-diam, muncul tombol "Muat ulang" bila ada versi baru.
+- Font, ikon, dan pustaka diunduh sekali lalu disimpan di HP. Chart.js hanya dimuat di Dashboard/Laporan.
+- Koneksi ke Google disiapkan lebih awal (preconnect); skrip tidak lagi menahan tampilan (defer).

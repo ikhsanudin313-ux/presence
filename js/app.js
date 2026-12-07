@@ -97,7 +97,7 @@ const unpack = t => t.r.map(r => { const o = {}; t.c.forEach((c, i) => { o[c] = 
 const cmpJ = (a, b) => (a.Tanggal + a.Mulai).localeCompare(b.Tanggal + b.Mulai);
 function ingest(boot) {
   ST.P = unpack(boot.pengurus); ST.J = unpack(boot.jadwal); ST.K = unpack(boot.kehadiran); ST.B = boot.bimbingan ? unpack(boot.bimbingan) : []; ST.D = boot.pendamping ? unpack(boot.pendamping) : []; ST.PC = boot.kartuPdp ? unpack(boot.kartuPdp) : [];
-  ST.config = boot.config || ST.config; ST.links = boot.links || null; ST.user = boot.user || ST.user;
+  ST.config = boot.config || ST.config; ST.links = boot.links || null; ST.user = boot.user || ST.user; ST.ver = boot.ver || '';
   index();
 }
 function index() {
@@ -111,7 +111,7 @@ function index() {
   ST.noOf = {}; ST.J.slice().sort(cmpJ).forEach((j, i) => { ST.noOf[j.ID] = i + 1; });
   persistSoon();
 }
-const persistSoon = debounce(() => store.set('np_d', { P: ST.P, J: ST.J, K: ST.K, B: ST.B, D: ST.D, PC: ST.PC, config: ST.config, links: ST.links, t: Date.now() }), 400);
+const persistSoon = debounce(() => store.set('np_d', { P: ST.P, J: ST.J, K: ST.K, B: ST.B, D: ST.D, PC: ST.PC, config: ST.config, links: ST.links, ver: ST.ver, t: Date.now() }), 400);
 const saveQueue = () => store.set('np_q', ST.queue);
 
 /* ---------- Statistik ---------- */
@@ -168,7 +168,8 @@ function avatarHTML(p, cls) {
 document.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') e.target.style.display = 'none'; }, true);
 function mkChart(id, cfg) {
   if (ST.charts[id]) { ST.charts[id].destroy(); delete ST.charts[id]; }
-  const c = document.getElementById(id); if (!c || typeof Chart === 'undefined') return;
+  const c = document.getElementById(id); if (!c) return;
+  if (typeof Chart === 'undefined') { loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js').then(() => { if (ST.page === 'dashboard' || ST.page === 'laporan') RENDER[ST.page](); }).catch(() => {}); return; }
   Chart.defaults.font.family = cssv('--font'); Chart.defaults.color = cssv('--ink2');
   ST.charts[id] = new Chart(c, cfg);
 }
@@ -183,7 +184,6 @@ function loadCss(u) { const l = document.createElement('link'); l.rel = 'stylesh
 function loadAssets() {
   loadCss('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
   loadCss('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css');
-  loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js').then(() => { if (ST.token && (ST.page === 'dashboard' || ST.page === 'laporan')) RENDER[ST.page](); }).catch(() => {});
 }
 
 /* ---------- Tema (mode gelap) ---------- */
@@ -276,7 +276,9 @@ async function refresh(silent) {
   if (!ST.token) return;
   if (ST.queue.length || ST.inflight) { await flushQueue(); if (ST.queue.length) { if (!silent) toast('Masih ada antrean yang belum terkirim.', 'warn'); return; } }
   try {
-    const r = await call('bootstrap'); ingest(r.boot);
+    const r = await call('bootstrap', { ver: ST.queue.length ? '' : ST.ver });
+    if (r.same) { if (!silent) toast('Data sudah terbaru.'); return; }   // tidak ada perubahan: tanpa unduh & render ulang
+    ingest(r.boot);
     if (ST.page === 'scan') rScanLive(); else if (!document.querySelector('.modal-bg.on')) RENDER[ST.page]();
     if (!silent) toast('Data disinkronkan.');
   } catch (e) { if (!silent && !e.auth) toast(e.net ? 'Offline — memakai data tersimpan.' : e.message, 'warn'); }
@@ -1410,6 +1412,12 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEF_IN
 window.addEventListener('appinstalled', () => { DEF_INSTALL = null; const n = $('#navInstall'); if (n) n.classList.add('hide'); toast('Aplikasi terpasang di HP Anda.'); });
 if (IS_STANDALONE()) { const n = $('#navInstall'); if (n) n.classList.add('hide'); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => null));
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+  if (!e.data || e.data.type !== 'update' || window.__npUpd) return; window.__npUpd = 1;
+  const b = document.createElement('div'); b.className = 'upd-bar'; b.setAttribute('role', 'status');
+  b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
+  b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
+});
 async function installApp() {
   if (DEF_INSTALL) { DEF_INSTALL.prompt(); try { await DEF_INSTALL.userChoice; } catch (e) { } DEF_INSTALL = null; return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -1423,7 +1431,7 @@ const ACT = {
   goScan: () => navigate('scan'), bimbinganFor: t => bimbinganForm(t.dataset.id), logoClear: () => { LOGO_NEW = ''; cdPreview(); }, goSettings: () => navigate('pengaturan'),
   moreMenu: () => { $('#mSheet').classList.add('on'); $('#sheetBg').classList.add('on'); },
   resync: () => { closeSheet(); refresh(false); },
-  clearLocal: async () => { if (await confirmBox('Hapus cache lokal?', 'Data akan diambil ulang dari server. Antrean yang belum terkirim ikut terhapus.', 'Hapus', true)) { store.del('np_d'); store.del('np_q'); ST.queue = []; toast('Cache dibersihkan.'); refresh(false); } },
+  clearLocal: async () => { if (await confirmBox('Hapus cache lokal?', 'Data akan diambil ulang dari server. Antrean yang belum terkirim ikut terhapus.', 'Hapus', true)) { store.del('np_d'); store.del('np_q'); ST.queue = []; ST.ver = ''; toast('Cache dibersihkan.'); refresh(false); } },
   addPengurus: () => pengurusForm(), editPengurus: t => pengurusForm(t.dataset.id), delPengurus: t => delPengurus(t.dataset.id),
   togglePengurus: t => togglePengurus(t.dataset.id), regenKode: t => regenKode(t.dataset.id),
   pickPengurus: (t, e) => { if (e.target.closest('input,button,a')) return; ST.pg.cur = t.dataset.id; rPgTable(); if (matchMedia('(max-width:1180px)').matches) $('#pgPreview').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
@@ -1477,7 +1485,7 @@ function init() {
   const sess = store.get('np_s'), cache = store.get('np_d');
   if (sess && sess.token && cache && cache.P) {
     ST.token = sess.token; ST.user = sess.user; ST.config = cache.config || ST.config; ST.links = cache.links || null;
-    ST.P = cache.P; ST.J = cache.J; ST.K = cache.K; ST.B = cache.B || []; ST.D = cache.D || []; ST.PC = cache.PC || []; index(); enterApp(); refresh(true); flushQueue();
+    ST.P = cache.P; ST.J = cache.J; ST.K = cache.K; ST.B = cache.B || []; ST.D = cache.D || []; ST.PC = cache.PC || []; ST.ver = cache.ver || ''; index(); enterApp(); refresh(true); flushQueue();
   } else if (sess && sess.token) {
     ST.token = sess.token; ST.user = sess.user; showLogin(); $('#lgBtn').disabled = true; $('#lgBtn').innerHTML = '<span class="spin"></span> Memuat…';
     call('bootstrap').then(r => { ingest(r.boot); enterApp(); }).catch(() => { ST.token = null; showLogin(); });

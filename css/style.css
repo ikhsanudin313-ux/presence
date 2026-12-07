@@ -400,3 +400,4 @@ table.t{width:100%;border-collapse:collapse;min-width:640px}
 .mn-i:last-child{border-bottom:0}.mn-i:hover{background:rgba(5,150,105,.06)}
 .mn-i.on{background:rgba(5,150,105,.14);box-shadow:inset 3px 0 0 #059669}
 .mn-i .who{display:flex;align-items:center;gap:.625rem;min-width:0}
+.upd-bar{position:fixed;left:50%;bottom:calc(5rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:.75rem;padding:.5rem .5rem .5rem 1rem;border-radius:999px;background:var(--card,#fff);color:var(--ink,#0f172a);box-shadow:0 8px 24px rgba(15,23,42,.18);font-size:.875rem;font-weight:600}
