@@ -408,3 +408,17 @@ table.t{width:100%;border-collapse:collapse;min-width:640px}
 .login-mark img{width:100%;height:100%;object-fit:contain;border-radius:12px}
 .lb-pv{display:flex;align-items:center;gap:.75rem;padding:1.5rem 1rem;margin-bottom:.875rem;border-radius:var(--r);border:1px solid var(--line);background:radial-gradient(500px 200px at 10% -10%,var(--pri-t),transparent),var(--bg) center/cover no-repeat;font-weight:700;color:var(--pri-dd);min-height:7rem}
 .lb-pv.has-bg{color:#fff;background-size:cover;background-position:center}
+/* ---------- Popup hasil scan ---------- */
+.sc-pop{position:fixed;inset:0;z-index:250;display:grid;place-items:center;padding:1rem;background:rgba(2,6,23,.45);pointer-events:none;animation:scpIn .18s ease-out}
+.sc-pop.out{opacity:0;transition:opacity .25s}
+.sc-pop-c{pointer-events:auto;width:min(320px,100%);text-align:center;background:var(--surface);border-radius:var(--r-xl);padding:1.5rem 1.25rem 1.25rem;box-shadow:var(--sh3);border-top:6px solid var(--pri)}
+.sc-pop.dup .sc-pop-c{border-top-color:var(--gold,#f59e0b)}.sc-pop.bad .sc-pop-c{border-top-color:var(--rose,#e11d48)}
+.sc-pop-ph{position:relative;width:132px;height:132px;margin:0 auto .875rem;border-radius:50%;overflow:hidden;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:2.5rem;font-weight:700;border:4px solid var(--surface);box-shadow:0 0 0 3px var(--pri)}
+.sc-pop.dup .sc-pop-ph{box-shadow:0 0 0 3px var(--gold,#f59e0b)}.sc-pop.bad .sc-pop-ph{background:var(--rose,#e11d48);box-shadow:0 0 0 3px var(--rose,#e11d48)}
+.sc-pop-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-pop-t{font-size:.8125rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pri-d)}
+.sc-pop.dup .sc-pop-t{color:var(--gold-d,#b45309)}.sc-pop.bad .sc-pop-t{color:var(--rose-d,#be123c)}
+.sc-pop-n{font-size:1.375rem;line-height:1.75rem;font-weight:800;margin:.375rem 0 .125rem;word-break:break-word}
+.sc-pop-d{color:var(--ink2);font-size:.9375rem}.sc-pop-s{margin-top:.5rem;font-size:.8125rem;color:var(--mute)}
+@keyframes scpIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sc-pop{animation:none}}

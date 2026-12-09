@@ -48,3 +48,4 @@ Panduan lengkap: lihat `PANDUAN-INSTALASI.md`.
 ## Pembaruan 19 — Ikon & latar halaman login
 - Pengaturan → "Tampilan Halaman Login" (Master): ganti ikon dan gambar latar layar masuk.
 - Tampil juga sebelum login (identitas publik, disimpan di HP agar langsung muncul).
+- Pembaruan 20: popup hasil scan (foto, nama, dapukan) yang hilang otomatis.

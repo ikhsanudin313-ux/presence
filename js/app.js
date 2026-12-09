@@ -835,7 +835,7 @@ function pdpCardsForm() {
 function pdpRecord(j, code, d) {
   const rec = { ID: 'tmp' + uid(), JadwalID: j.ID, Kode: code, Waktu: nowStr(), Nama: d.nama, Kelompok: d.kelompok || '', Desa: d.desa || '', Dapukan: d.dapukan || '', Oleh: ST.user.username, _pending: true };
   const payload = { jadwalId: j.ID, kode: code, nama: rec.Nama, kelompok: rec.Kelompok, desa: rec.Desa, dapukan: rec.Dapukan };
-  ST.D.push(rec); beep('ok'); ST.sc.last = { type: 'ok', p: { Nama: rec.Nama, Dapukan: rec.Dapukan, Kelompok: rec.Kelompok || rec.Desa, Kode: code, _pd: true }, time: nowStr().slice(11, 19) }; if (ST.page === 'scan') renderScanResult();
+  ST.D.push(rec); beep('ok'); ST.sc.last = { type: 'ok', p: { Nama: rec.Nama, Dapukan: rec.Dapukan, Kelompok: rec.Kelompok || rec.Desa, Kode: code, _pd: true, FotoID: ((ST.PC.find(x => x.Kode === code) || {}).FotoID) || '' }, time: nowStr().slice(11, 19) }; if (ST.page === 'scan') renderScanResult();
   toast('Pendamping hadir: ' + rec.Nama); persistSoon(); if (ST.page === 'scan') rScanLive();
   if (j.Status === 'Terjadwal') setStatusJadwal(j.ID, 'Berlangsung', true);
   call('pendamping.add', payload)
@@ -1028,10 +1028,26 @@ function renderScanResult() {
   const el = $('#scRes'); if (!el) return; const r = ST.sc.last;
   if (!r) { el.className = 'res'; el.innerHTML = '<div class="res-h" style="color:var(--ink2)"><i class="bi bi-upc-scan"></i> Siap memindai</div><div class="help" style="margin-top:.25rem">Hasil pemindaian terakhir tampil di sini.</div>'; return; }
   const p = r.p; el.className = 'res ' + r.type;
+  if (!r._pop) { r._pop = 1; scanPopup(r); }
   const title = { ok: (p && p._pd ? 'PENDAMPING HADIR' : 'SCAN PRESENSI BERHASIL'), dup: (p && p._pd ? 'PENDAMPING SUDAH TERCATAT' : 'SUDAH TERCATAT HADIR'), bad: 'KARTU TIDAK TERDAFTAR / RUSAK' }[r.type], ic = { ok: 'bi-check-circle-fill', dup: 'bi-exclamation-triangle-fill', bad: 'bi-x-octagon-fill' }[r.type];
   el.innerHTML = '<div class="res-h"><i class="bi ' + ic + '"></i> ' + title + '<span class="mono" style="margin-left:auto;font-weight:500">' + esc(r.time) + '</span></div>' +
     (p ? '<div class="res-b">' + avatarHTML(p, 'big-av') + '<div style="min-width:0"><div class="mono mute">' + esc(p.Kode) + '</div><b style="font-size:1.0625rem;line-height:1.4rem;display:block">' + esc(p.Nama) + '</b><span class="ink2" style="font-size:.8125rem">' + esc(p.Dapukan) + ' · Kelompok ' + esc(p.Kelompok) + '</span></div></div>' + (r.type === 'dup' && r.first ? '<div class="help" style="margin-top:.5rem">Tercatat pertama pukul <b class="mono">' + esc(String(r.first).slice(11, 19)) + '</b>. Scan ganda ditolak.</div>' : '') :
       '<div style="margin-top:.5rem"><div class="mono" style="color:var(--rose-d);font-weight:600;word-break:break-all">' + esc(r.code) + '</div><div class="help" style="margin-top:.25rem">' + esc(r.msg || 'Kode tidak cocok dengan data pengurus aktif. Bersihkan kartu atau gunakan presensi manual.') + '</div></div>');
+}
+/* Popup hasil scan: foto besar, nama, dapukan. Tidak mengambil fokus, hilang otomatis, ketuk untuk menutup. */
+let POP_T = 0;
+function scanPopup(r) {
+  const p = r.p, old = $('#scPop'); if (old) old.remove(); clearTimeout(POP_T);
+  const ok = r.type === 'ok', dup = r.type === 'dup';
+  const title = ok ? (p && p._pd ? 'Pendamping hadir' : 'Hadir') : dup ? 'Sudah tercatat' : 'Kartu tidak dikenal';
+  const ic = ok ? 'bi-check-circle-fill' : dup ? 'bi-exclamation-triangle-fill' : 'bi-x-octagon-fill';
+  const photo = p && p.FotoID ? '<img alt="" src="https://lh3.googleusercontent.com/d/' + esc(p.FotoID) + '=w480">' : '';
+  const d = document.createElement('div'); d.id = 'scPop'; d.className = 'sc-pop ' + r.type; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
+  d.innerHTML = '<div class="sc-pop-c">' + (p ? '<div class="sc-pop-ph">' + esc(initials(p.Nama)) + photo + '</div>' +
+      '<div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-n">' + esc(p.Nama) + '</div><div class="sc-pop-d">' + esc(p.Dapukan || '') + (p.Kelompok ? ' · ' + esc(p.Kelompok) : '') + '</div>' + (dup && r.first ? '<div class="sc-pop-s">Tercatat pukul ' + esc(String(r.first).slice(11, 16)) + '</div>' : '')
+    : '<div class="sc-pop-ph"><i class="bi bi-x-lg"></i></div><div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-d mono">' + esc(r.code || '') + '</div>') + '</div>';
+  d.onclick = () => d.remove(); document.body.appendChild(d);
+  POP_T = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 250); }, ok ? 2200 : 3000);
 }
 /* Bunyi umpan balik (WebAudio, tanpa berkas) */
 let AC = null;
@@ -1052,7 +1068,7 @@ function doScan(raw, metode) {
   if (j.Status === 'Selesai') { toast('Sesi sudah ditutup.', 'warn'); return; }
   if (isPdpCode(code) && !ST.pByKode[code]) {
     const pc = ST.PC.find(x => x.Kode === code), used = ST.D.find(d => d.JadwalID === j.ID && d.Kode === code);
-    if (used) { beep('dup'); ST.sc.last = { type: 'dup', p: { Nama: used.Nama, Dapukan: used.Dapukan, Kelompok: used.Kelompok || used.Desa, Kode: code, _pd: true }, time, first: used.Waktu }; renderScanResult(); return; }
+    if (used) { beep('dup'); ST.sc.last = { type: 'dup', p: { Nama: used.Nama, Dapukan: used.Dapukan, Kelompok: used.Kelompok || used.Desa, Kode: code, _pd: true, FotoID: ((ST.PC.find(x => x.Kode === code) || {}).FotoID) || '' }, time, first: used.Waktu }; renderScanResult(); return; }
     if (pc && pc.Nama) { pdpRecord(j, code, { nama: pc.Nama, kelompok: pc.Kelompok, desa: pc.Desa, dapukan: pc.Dapukan }); return; }
     beep('ok'); pdpScanForm(code, j); return;
   }
