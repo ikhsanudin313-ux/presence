@@ -44,3 +44,7 @@ Panduan lengkap: lihat `PANDUAN-INSTALASI.md`.
 - Aplikasi dibuka seketika dari cache HP; pembaruan diunduh diam-diam, muncul tombol "Muat ulang" bila ada versi baru.
 - Font, ikon, dan pustaka diunduh sekali lalu disimpan di HP. Chart.js hanya dimuat di Dashboard/Laporan.
 - Koneksi ke Google disiapkan lebih awal (preconnect); skrip tidak lagi menahan tampilan (defer).
+
+## Pembaruan 19 — Ikon & latar halaman login
+- Pengaturan → "Tampilan Halaman Login" (Master): ganti ikon dan gambar latar layar masuk.
+- Tampil juga sebelum login (identitas publik, disimpan di HP agar langsung muncul).

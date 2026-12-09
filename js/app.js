@@ -97,7 +97,7 @@ const unpack = t => t.r.map(r => { const o = {}; t.c.forEach((c, i) => { o[c] = 
 const cmpJ = (a, b) => (a.Tanggal + a.Mulai).localeCompare(b.Tanggal + b.Mulai);
 function ingest(boot) {
   ST.P = unpack(boot.pengurus); ST.J = unpack(boot.jadwal); ST.K = unpack(boot.kehadiran); ST.B = boot.bimbingan ? unpack(boot.bimbingan) : []; ST.D = boot.pendamping ? unpack(boot.pendamping) : []; ST.PC = boot.kartuPdp ? unpack(boot.kartuPdp) : [];
-  ST.config = boot.config || ST.config; ST.links = boot.links || null; ST.user = boot.user || ST.user; ST.ver = boot.ver || '';
+  ST.config = boot.config || ST.config; ST.links = boot.links || null; ST.user = boot.user || ST.user; ST.ver = boot.ver || ''; saveBrand(ST.config);
   index();
 }
 function index() {
@@ -202,7 +202,20 @@ function forceLogout(msg) {
   ST.token = null; store.del('np_s'); stopCam(); showLogin();
   if (msg) $('#lgErr').textContent = msg;
 }
-function showLogin() { $('#splash').classList.add('hide'); window.__npReady = true; $('#app').classList.add('hide'); $('#login').classList.remove('hide'); $('#lgBtn').disabled = false; $('#lgBtn').innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Masuk'; setTimeout(() => { const u = $('#lgUser'); if (u && !u.value) u.focus(); }, 50); }
+/* ---------- Tampilan layar login (ikon & latar bisa diganti Master) ---------- */
+const gimg = (id, w) => 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w' + w;
+function applyLoginBrand(b) {
+  const lg = $('#login'); if (!lg || !b) return;
+  const nm = lg.querySelector('.appname'); if (nm && b.n) nm.textContent = b.n;
+  const mk = lg.querySelector('.login-mark'), src = b.iData || (b.i ? gimg(b.i, 160) : (b.lData || (b.l ? gimg(b.l, 160) : '')));
+  if (mk) { if (!mk.dataset.def) mk.dataset.def = mk.innerHTML; if (src) { mk.classList.add('has-img'); mk.innerHTML = '<img alt="" src="' + esc(src) + '">'; } else { mk.classList.remove('has-img'); mk.innerHTML = mk.dataset.def; } }
+  const bg = b.bData || (b.b ? gimg(b.b, 1280) : '');
+  if (bg) { lg.style.setProperty('--lbg', 'url("' + bg + '")'); lg.classList.add('has-bg'); } else { lg.style.removeProperty('--lbg'); lg.classList.remove('has-bg'); }
+}
+const brandOf = c => ({ n: c.AppName || '', l: c.LogoID || '', i: c.LoginIconID || '', b: c.LoginBgID || '' });
+function saveBrand(c) { const b = brandOf(c || {}); store.set('np_brand', b); applyLoginBrand(b); }
+function fetchBrand() { call('brand').then(r => { if (r.brand) { store.set('np_brand', r.brand); applyLoginBrand(r.brand); } }).catch(() => { }); }
+function showLogin() { fetchBrand(); $('#splash').classList.add('hide'); window.__npReady = true; $('#app').classList.add('hide'); $('#login').classList.remove('hide'); $('#lgBtn').disabled = false; $('#lgBtn').innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Masuk'; setTimeout(() => { const u = $('#lgUser'); if (u && !u.value) u.focus(); }, 50); }
 async function doLogin(e) {
   e.preventDefault();
   const username = $('#lgUser').value.trim(), password = $('#lgPass').value;
@@ -1273,11 +1286,16 @@ RENDER.pengaturan = function () {
       '<div class="upl fld"><div id="lgPv" class="lg-pv"></div><div><label class="btn btn-2 btn-sm" for="lgFile"><i class="bi bi-image"></i> Pilih Logo</label><input type="file" id="lgFile" accept="image/png,image/jpeg,image/webp" class="sr"> <button type="button" class="btn btn-ghost btn-sm" data-act="logoClear">Hapus logo</button><div class="help" style="margin-top:.375rem">PNG/JPG, otomatis diperkecil. Disimpan di Google Drive.</div></div></div>' +
       '<div class="fld"><label for="cdOrg">Nama pengajian di kartu</label><input class="input" id="cdOrg" value="' + esc(ST.config.CardOrg || '') + '" maxlength="40" placeholder="' + esc(ST.config.AppName) + '"></div>' +
       '<div id="cdPv" class="cd-pv"></div><div class="err" id="cdErr" role="alert"></div><button class="btn btn-pri" type="submit"><i class="bi bi-check2"></i> Simpan Kartu</button></form></div>' +
+      '<div class="card card-p"><div class="card-h"><div><h3>Tampilan Halaman Login</h3><p>Ikon dan gambar latar layar masuk</p></div></div><form id="lbForm" novalidate>' +
+      '<div class="lb-pv" id="lbPv"><div class="login-mark logo-mark" id="lbIc"></div><span id="lbNm"></span></div>' +
+      '<div class="upl fld"><div><label class="btn btn-2 btn-sm" for="lbIcF"><i class="bi bi-app"></i> Pilih Ikon</label><input type="file" id="lbIcF" accept="image/png,image/jpeg,image/webp" class="sr"> <button type="button" class="btn btn-ghost btn-sm" id="lbIcDel">Hapus ikon</button><div class="help" style="margin-top:.375rem">Persegi, mis. 512×512. Jika kosong memakai logo ID Card.</div></div></div>' +
+      '<div class="upl fld"><div><label class="btn btn-2 btn-sm" for="lbBgF"><i class="bi bi-image"></i> Pilih Gambar Latar</label><input type="file" id="lbBgF" accept="image/png,image/jpeg,image/webp" class="sr"> <button type="button" class="btn btn-ghost btn-sm" id="lbBgDel">Hapus latar</button><div class="help" style="margin-top:.375rem">Foto/gambar apa saja, otomatis diperkecil. Disarankan yang tidak terlalu terang agar tulisan tetap terbaca.</div></div></div>' +
+      '<div class="err" id="lbErr" role="alert"></div><button class="btn btn-pri" type="submit"><i class="bi bi-check2"></i> Simpan Tampilan Login</button></form></div>' +
       '<div class="card card-p"><div class="card-h"><div><h3>Penyimpanan Google</h3><p>Database &amp; berkas tersimpan di akun Anda</p></div></div><div style="display:flex;flex-direction:column;gap:.625rem">' + (ST.links ? '<a class="btn btn-2" href="' + esc(ST.links.sheet) + '" target="_blank" rel="noopener"><i class="bi bi-table"></i> Buka Google Spreadsheet</a><a class="btn btn-2" href="' + esc(ST.links.folder) + '" target="_blank" rel="noopener"><i class="bi bi-folder2-open"></i> Buka Folder Google Drive</a>' : '') + '</div><div class="help" style="margin-top:.75rem">ID Spreadsheet/Folder & rahasia hash disimpan di Script Properties, tidak pernah dikirim ke browser.</div></div>' : '') +
     '</div>' +
     (master ? '<div class="card card-p" style="margin-top:1rem"><div class="card-h"><div><h3>Pengguna &amp; Hak Akses</h3><p>Master: akses penuh · Penerobos: jadwal, scan, manual, laporan · Pembina: lihat saja + kirim bimbingan</p></div><button class="btn btn-pri btn-sm" data-act="userAdd"><i class="bi bi-person-plus"></i> Tambah</button></div><div class="tbl-wrap cards"><table class="t rt" id="usTable"><tbody><tr><td><div class="skel" style="height:2rem"></div></td></tr></tbody></table></div></div>' : '');
   $('#pwForm').onsubmit = changePass;
-  if (master) { $('#cfForm').onsubmit = saveConfig; loadUsers(); initCardForm(); }
+  if (master) { $('#cfForm').onsubmit = saveConfig; loadUsers(); initCardForm(); initLoginForm(); }
 };
 async function changePass(e) {
   e.preventDefault(); const o = $('#pwOld').value, n = $('#pwNew').value, n2 = $('#pwNew2').value, er = $('#pwErr'); er.textContent = '';
@@ -1326,6 +1344,41 @@ async function saveCard(e) {
     ST.config = Object.assign({}, ST.config, { CardOrg: r2.config.CardOrg, CardSub: r2.config.CardSub });
     LOGO_NEW = undefined; persistSoon(); applyBrand(); toast('ID Card diperbarui.'); cdPreview();
   } catch (x) { ST.config = prev; er.textContent = x.message; } finally { btn.disabled = false; }
+}
+
+/* ---------- Form Tampilan Login (Master) ---------- */
+let LB = {};   // {icon:undefined|''|dataURL, bg:undefined|''|dataURL}
+function fileToData(f, max, mime, q) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => { const sc = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      const x = c.getContext('2d'); if (mime === 'image/jpeg') { x.fillStyle = '#0b1220'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL(mime, q)); };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('Gambar tidak dapat dibaca.')); }; img.src = url;
+  });
+}
+function lbPreview() {
+  const c = ST.config || {}, b = brandOf(c);
+  if (LB.icon === '') { b.i = ''; } else if (LB.icon) b.iData = LB.icon;
+  if (LB.bg === '') { b.b = ''; } else if (LB.bg) b.bData = LB.bg;
+  const src = b.iData || (b.i ? gimg(b.i, 160) : (c.LogoData || (b.l ? gimg(b.l, 160) : ''))), bg = b.bData || (b.b ? gimg(b.b, 640) : '');
+  $('#lbIc').innerHTML = src ? '<img alt="" src="' + esc(src) + '">' : '<i class="bi bi-moon-stars-fill"></i>'; $('#lbIc').classList.toggle('has-img', !!src);
+  $('#lbNm').textContent = c.AppName || '';
+  const pv = $('#lbPv'); pv.style.backgroundImage = bg ? 'linear-gradient(rgba(2,6,23,.45),rgba(2,6,23,.65)),url("' + bg + '")' : ''; pv.classList.toggle('has-bg', !!bg);
+}
+function initLoginForm() {
+  LB = {}; lbPreview();
+  const pick = (id, key, max, mime, q) => { $(id).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { LB[key] = await fileToData(f, max, mime, q); $('#lbErr').textContent = ''; lbPreview(); } catch (x) { $('#lbErr').textContent = x.message; } }; };
+  pick('#lbIcF', 'icon', 384, 'image/png'); pick('#lbBgF', 'bg', 1280, 'image/jpeg', .72);
+  $('#lbIcDel').onclick = () => { LB.icon = ''; lbPreview(); };
+  $('#lbBgDel').onclick = () => { LB.bg = ''; lbPreview(); };
+  $('#lbForm').onsubmit = async e => {
+    e.preventDefault(); const er = $('#lbErr'); er.textContent = ''; const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      if (LB.icon !== undefined) { const r = await call('config.loginImg', { jenis: 'icon', data: LB.icon }); ST.config.LoginIconID = r.id || ''; }
+      if (LB.bg !== undefined) { const r = await call('config.loginImg', { jenis: 'bg', data: LB.bg }); ST.config.LoginBgID = r.id || ''; }
+      LB = {}; persistSoon(); saveBrand(ST.config); lbPreview(); toast('Tampilan login diperbarui.');
+    } catch (x) { er.textContent = x.message; } finally { btn.disabled = false; }
+  };
 }
 
 /* ============================================================
@@ -1482,6 +1535,7 @@ function init() {
   $('#topSearch').addEventListener('input', debounce(e => { const v = e.target.value; if (!v.trim()) return; if (ST.page !== 'pengurus') navigate('pengurus'); $('#fgQ').value = v; ST.pg.page = 1; rPgTable(); }, 250));
 
   // Sesi tersimpan → buka INSTAN dari cache lokal, lalu segarkan di latar belakang
+  applyLoginBrand(store.get('np_brand'));
   const sess = store.get('np_s'), cache = store.get('np_d');
   if (sess && sess.token && cache && cache.P) {
     ST.token = sess.token; ST.user = sess.user; ST.config = cache.config || ST.config; ST.links = cache.links || null;

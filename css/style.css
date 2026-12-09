@@ -401,3 +401,10 @@ table.t{width:100%;border-collapse:collapse;min-width:640px}
 .mn-i.on{background:rgba(5,150,105,.14);box-shadow:inset 3px 0 0 #059669}
 .mn-i .who{display:flex;align-items:center;gap:.625rem;min-width:0}
 .upd-bar{position:fixed;left:50%;bottom:calc(5rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:.75rem;padding:.5rem .5rem .5rem 1rem;border-radius:999px;background:var(--card,#fff);color:var(--ink,#0f172a);box-shadow:0 8px 24px rgba(15,23,42,.18);font-size:.875rem;font-weight:600}
+/* ---------- Latar & ikon halaman login (dapat diganti Master) ---------- */
+#login.has-bg{background:linear-gradient(rgba(2,6,23,.45),rgba(2,6,23,.68)),var(--lbg) center/cover no-repeat,#0b1220}
+#login.has-bg .login-card{background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-color:rgba(255,255,255,.18)}
+.login-mark.has-img{background:transparent;box-shadow:none;overflow:hidden}
+.login-mark img{width:100%;height:100%;object-fit:contain;border-radius:12px}
+.lb-pv{display:flex;align-items:center;gap:.75rem;padding:1.5rem 1rem;margin-bottom:.875rem;border-radius:var(--r);border:1px solid var(--line);background:radial-gradient(500px 200px at 10% -10%,var(--pri-t),transparent),var(--bg) center/cover no-repeat;font-weight:700;color:var(--pri-dd);min-height:7rem}
+.lb-pv.has-bg{color:#fff;background-size:cover;background-position:center}
