@@ -56,3 +56,6 @@ Panduan lengkap: lihat `PANDUAN-INSTALASI.md`.
 - Form "Tambah Jadwal Pengajian": tanpa Kategori; Hari otomatis dari tanggal; Materi & Pemateri bisa lebih dari satu; Tempat Pengajian; kolom NB.
 - Absen manual: status Izin wajib disertai alasan (dicek di aplikasi dan di server).
 - Kolom baru di sheet Jadwal: Materi, Catatan, Hari (dibuat otomatis).
+
+## Pembaruan 23 — Materi, pengajar & durasi per baris
+Form jadwal: tiap baris berisi Materi, Pengajar, Durasi (menit); tombol "Tambah Materi"; total durasi dibandingkan waktu sesi (merah bila melebihi). Backend: kolom baru `Durasi` di sheet Jadwal.

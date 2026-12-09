@@ -915,15 +915,15 @@ RENDER.jadwal = function () {
 function jadwalForm(id) {
   const j = id ? ST.jById[id] : null, v = k => esc(j ? j[k] || '' : '');
   const nextSun = (() => { const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })();
-  const row = (cls, val, ph) => '<div class="lst-r" style="display:flex;gap:.375rem;margin-bottom:.375rem"><input class="input ' + cls + '" maxlength="120" placeholder="' + ph + '" value="' + esc(val) + '" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm btn-ic" data-lstdel aria-label="Hapus"><i class="bi bi-x-lg"></i></button></div>';
-  const rowsOf = (cls, str, ph) => (linesOf(str).length ? linesOf(str) : ['']).map(x => row(cls, x, ph)).join('');
+  const sp = x => String(x || '').split('\n');
+  const mr = j ? (() => { const M = sp(j.Materi), P = sp(j.Pemateri), D = sp(j.Durasi), n = Math.max(M.length, P.length); const o = []; for (let i = 0; i < n; i++) o.push({ m: (M[i] || '').trim(), p: (P[i] || '').trim(), d: D[i] || '' }); return o.filter(x => x.m || x.p); })() : [];
+  const mrow = x => '<div class="mrow"><input class="input mm" maxlength="120" placeholder="mis. Nasehat Kefahaman Agama" value="' + esc(x.m) + '"><input class="input mp" maxlength="80" placeholder="Nama pengajar / ustadz" value="' + esc(x.p) + '"><input class="input md" type="number" inputmode="numeric" min="0" max="600" placeholder="mnt" value="' + esc(x.d) + '"><button type="button" class="btn btn-ghost btn-sm btn-ic" data-lstdel aria-label="Hapus"><i class="bi bi-trash3"></i></button></div>';
   openModal('<div class="modal-h"><h3>' + (j ? 'Ubah Jadwal Pengajian' : 'Tambah Jadwal Pengajian') + '</h3><button class="btn btn-ghost btn-ic btn-sm" data-act="modalClose" aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div>' +
     '<form id="fJd" novalidate><div class="modal-b">' +
     '<div class="fld"><label for="jTema">Judul / tema pengajian *</label><input class="input" id="jTema" value="' + v('Tema') + '" maxlength="140" required></div>' +
     '<div class="row c2"><div class="fld"><label for="jTgl">Tanggal *</label><input class="input" id="jTgl" type="date" value="' + (j ? j.Tanggal : nextSun) + '" required></div><div class="fld"><label for="jHari">Hari</label><input class="input" id="jHari" readonly tabindex="-1" style="background:var(--bg);font-weight:600"></div></div>' +
     '<div class="row c2"><div class="fld"><label for="jMul">Mulai *</label><input class="input" id="jMul" type="time" value="' + (j ? j.Mulai : '06:00') + '" required></div><div class="fld"><label for="jSel">Selesai</label><input class="input" id="jSel" type="time" value="' + (j ? j.Selesai : '08:30') + '"></div></div>' +
-    '<div class="fld"><label>Materi</label><div id="jMatL">' + rowsOf('jmat', j && j.Materi, 'Judul materi') + '</div><button type="button" class="btn btn-2 btn-sm" id="jMatAdd"><i class="bi bi-plus-lg"></i> Tambah materi</button></div>' +
-    '<div class="fld"><label>Pemateri</label><div id="jPemL">' + rowsOf('jpem', j && j.Pemateri, 'Nama pemateri') + '</div><button type="button" class="btn btn-2 btn-sm" id="jPemAdd"><i class="bi bi-plus-lg"></i> Tambah pemateri</button></div>' +
+    '<div class="fld"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap"><label>Materi pengajian, pengajar &amp; durasi</label><span class="help" id="jTot" style="margin:0"></span></div><div class="mhead"><span>Materi pengajian</span><span>Pengajar</span><span>Durasi (menit)</span><span></span></div><div id="jMatL">' + (mr.length ? mr : [{ m: '', p: '', d: 30 }]).map(mrow).join('') + '</div><button type="button" class="btn btn-2 btn-sm" id="jMatAdd" style="width:100%;margin-top:.25rem"><i class="bi bi-plus-lg"></i> Tambah Materi</button><div class="help">Urutan materi = urutan penyampaian; total durasi sebaiknya tidak melebihi waktu sesi.</div></div>' +
     '<div class="fld"><label for="jTmp">Tempat Pengajian</label><input class="input" id="jTmp" value="' + (j ? v('Tempat') : 'Aula Utama') + '" maxlength="100"></div>' +
     (j ? '<div class="fld"><label for="jSt">Status</label><select class="select" id="jSt">' + ['Terjadwal', 'Berlangsung', 'Selesai'].map(s => '<option ' + (j.Status === s ? 'selected' : '') + '>' + s + '</option>').join('') + '</select></div>' : '') +
     '<div class="fld"><label for="jNb">NB (catatan)</label><textarea class="textarea" id="jNb" maxlength="500" style="min-height:4.5rem" placeholder="Catatan tambahan untuk pengajian ini">' + v('Catatan') + '</textarea></div>' +
@@ -931,18 +931,24 @@ function jadwalForm(id) {
     box => {
       const hari = () => { const d = dObj($('#jTgl', box).value); $('#jHari', box).value = d ? HARI[d.getDay()] : ''; };
       $('#jTgl', box).oninput = hari; $('#jTgl', box).onchange = hari; hari();
-      const wire = (listId, addId, cls, ph) => {
-        const L = $(listId, box);
-        $(addId, box).onclick = () => { L.insertAdjacentHTML('beforeend', row(cls, '', ph)); L.lastChild.querySelector('input').focus(); };
-        L.onclick = e => { const x = e.target.closest('[data-lstdel]'); if (!x) return; if (L.children.length > 1) x.closest('.lst-r').remove(); else x.closest('.lst-r').querySelector('input').value = ''; };
+      const L = $('#jMatL', box);
+      const tot = () => {
+        const sum = [...L.querySelectorAll('.md')].reduce((t, x) => t + (parseInt(x.value, 10) || 0), 0);
+        const tm = t => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+        const a = tm($('#jMul', box).value), z = tm($('#jSel', box).value), ses = a != null && z != null && z > a ? z - a : 0;
+        const fm = n => n >= 60 ? Math.floor(n / 60) + ' jam' + (n % 60 ? ' ' + n % 60 + ' mnt' : '') : n + ' mnt';
+        const el = $('#jTot', box); el.innerHTML = 'Total <b>' + sum + ' mnt</b>' + (ses ? ' · waktu sesi ' + fm(ses) : ''); el.style.color = ses && sum > ses ? 'var(--danger,#c0392b)' : '';
       };
-      wire('#jMatL', '#jMatAdd', 'jmat', 'Judul materi'); wire('#jPemL', '#jPemAdd', 'jpem', 'Nama pemateri');
-      const vals = c => [...box.querySelectorAll('.' + c)].map(x => x.value.trim()).filter(Boolean).join('\n');
+      $('#jMatAdd', box).onclick = () => { L.insertAdjacentHTML('beforeend', mrow({ m: '', p: '', d: 30 })); L.lastChild.querySelector('input').focus(); tot(); };
+      L.onclick = e => { const x = e.target.closest('[data-lstdel]'); if (!x) return; if (L.children.length > 1) x.closest('.mrow').remove(); else x.closest('.mrow').querySelectorAll('input').forEach(i => i.value = ''); tot(); };
+      L.oninput = tot; $('#jMul', box).oninput = tot; $('#jSel', box).oninput = tot; tot();
+      const rowsVal = () => [...L.querySelectorAll('.mrow')].map(r => ({ m: r.querySelector('.mm').value.trim(), p: r.querySelector('.mp').value.trim(), d: parseInt(r.querySelector('.md').value, 10) || 0 })).filter(x => x.m || x.p);
       $('#fJd', box).onsubmit = ev => {
         ev.preventDefault();
-        const rec = { ID: j ? j.ID : '', Tema: $('#jTema').value.trim(), Tanggal: $('#jTgl').value, Mulai: $('#jMul').value, Selesai: $('#jSel').value, Tempat: $('#jTmp').value.trim(), Pemateri: vals('jpem'), Materi: vals('jmat'), Catatan: $('#jNb').value.trim(), Status: j ? $('#jSt').value : 'Terjadwal' };
+        const rec = { ID: j ? j.ID : '', Tema: $('#jTema').value.trim(), Tanggal: $('#jTgl').value, Mulai: $('#jMul').value, Selesai: $('#jSel').value, Tempat: $('#jTmp').value.trim(), Rows: rowsVal(), Catatan: $('#jNb').value.trim(), Status: j ? $('#jSt').value : 'Terjadwal' };
         if (!rec.Tema || !rec.Tanggal || !rec.Mulai) { $('#fErr').textContent = 'Judul, tanggal, dan jam mulai wajib diisi.'; return; }
         const d = dObj(rec.Tanggal); rec.Hari = d ? HARI[d.getDay()] : '';
+        const R = rec.Rows; delete rec.Rows; rec.Materi = R.map(x => x.m).join('\n'); rec.Pemateri = R.map(x => x.p).join('\n'); rec.Durasi = R.map(x => x.d || '').join('\n'); rec.Rows = R;
         saveJadwal(rec);
       };
     });
@@ -1510,7 +1516,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '22';
+const APP_VER = '23';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
