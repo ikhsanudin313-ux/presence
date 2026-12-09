@@ -1,6 +1,6 @@
 /* Service worker — memuat aplikasi seketika dari cache, lalu memperbarui di latar belakang.
    Permintaan data ke Apps Script TIDAK pernah disimpan (selalu langsung ke server). */
-const SHELL_C = 'absensi-shell-v2', LIB_C = 'absensi-lib-v1';
+const SHELL_C = 'absensi-shell-v3', LIB_C = 'absensi-lib-v1';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/config.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 const LIB_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL_C).then(c => c.addAll(SHELL).catch(() => null)).then(() => self.skipWaiting())); });

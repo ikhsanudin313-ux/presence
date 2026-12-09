@@ -1296,7 +1296,7 @@ RENDER.pengaturan = function () {
     '<div class="grid g2" style="align-items:start">' +
     '<div class="card card-p"><div class="card-h"><div><h3>Profil &amp; Kata Sandi</h3><p>' + esc(ST.user.nama) + ' · ' + (ROLE_LABEL[ST.user.peran] || '') + ' · <span class="mono">' + esc(ST.user.username) + '</span></p></div></div>' +
     '<form id="pwForm" novalidate><div class="fld"><label for="pwOld">Kata sandi lama</label><input class="input" id="pwOld" type="password" autocomplete="current-password"></div><div class="row c2"><div class="fld"><label for="pwNew">Kata sandi baru</label><input class="input" id="pwNew" type="password" autocomplete="new-password" minlength="6"></div><div class="fld"><label for="pwNew2">Ulangi</label><input class="input" id="pwNew2" type="password" autocomplete="new-password"></div></div><div class="err" id="pwErr" role="alert"></div><button class="btn btn-pri" type="submit"><i class="bi bi-shield-lock"></i> Ganti Kata Sandi</button></form></div>' +
-    '<div class="card card-p"><div class="card-h"><div><h3>Tampilan &amp; Sinkronisasi</h3><p>Preferensi perangkat ini</p></div></div><div style="display:flex;flex-direction:column;gap:.625rem"><button class="btn btn-2" data-act="theme"><i class="bi bi-moon-stars"></i> Ganti mode gelap / terang</button><button class="btn btn-2" data-act="resync"><i class="bi bi-arrow-repeat"></i> Sinkronkan ulang dari Google Sheets</button><button class="btn btn-2" data-act="clearLocal"><i class="bi bi-trash3"></i> Hapus cache lokal perangkat ini</button><button class="btn btn-danger" data-act="logout"><i class="bi bi-box-arrow-left"></i> Keluar</button></div>' + (ST.queue.length ? '<div class="help" style="margin-top:.75rem;color:var(--gold-d)"><i class="bi bi-cloud-slash"></i> ' + ST.queue.length + ' antrean belum terkirim.</div>' : '') + '</div>' +
+    '<div class="card card-p"><div class="card-h"><div><h3>Tampilan &amp; Sinkronisasi</h3><p>Preferensi perangkat ini</p></div></div><div style="display:flex;flex-direction:column;gap:.625rem"><button class="btn btn-2" data-act="theme"><i class="bi bi-moon-stars"></i> Ganti mode gelap / terang</button><button class="btn btn-2" data-act="resync"><i class="bi bi-arrow-repeat"></i> Sinkronkan ulang dari Google Sheets</button><button class="btn btn-2" data-act="updateApp"><i class="bi bi-cloud-arrow-down"></i> Perbarui aplikasi (versi ' + APP_VER + ')</button><button class="btn btn-2" data-act="clearLocal"><i class="bi bi-trash3"></i> Hapus cache lokal perangkat ini</button><button class="btn btn-danger" data-act="logout"><i class="bi bi-box-arrow-left"></i> Keluar</button></div>' + (ST.queue.length ? '<div class="help" style="margin-top:.75rem;color:var(--gold-d)"><i class="bi bi-cloud-slash"></i> ' + ST.queue.length + ' antrean belum terkirim.</div>' : '') + '</div>' +
     (master ? '<div class="card card-p"><div class="card-h"><div><h3>Identitas &amp; Target</h3><p>Nama aplikasi dan target kehadiran</p></div></div><form id="cfForm" novalidate><div class="fld"><label for="cfNama">Nama aplikasi / lembaga</label><input class="input" id="cfNama" value="' + esc(ST.config.AppName) + '" maxlength="60"></div><div class="fld"><label for="cfTgt">Target kehadiran minimum (%)</label><input class="input" id="cfTgt" type="number" min="1" max="100" value="' + ST.config.Target + '"></div><button class="btn btn-pri" type="submit"><i class="bi bi-check2"></i> Simpan</button></form></div>' +
       '<div class="card card-p"><div class="card-h"><div><h3>Logo &amp; Nama di ID Card</h3><p>Tampil pada kartu pengurus</p></div></div><form id="cdForm" novalidate>' +
       '<div class="upl fld"><div id="lgPv" class="lg-pv"></div><div><label class="btn btn-2 btn-sm" for="lgFile"><i class="bi bi-image"></i> Pilih Logo</label><input type="file" id="lgFile" accept="image/png,image/jpeg,image/webp" class="sr"> <button type="button" class="btn btn-ghost btn-sm" data-act="logoClear">Hapus logo</button><div class="help" style="margin-top:.375rem">PNG/JPG, otomatis diperkecil. Disimpan di Google Drive.</div></div></div>' +
@@ -1487,6 +1487,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
+const APP_VER = '20.1';
+async function updateApp() {
+  toast('Memperbarui aplikasi…');
+  try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
+  location.reload();
+}
 async function installApp() {
   if (DEF_INSTALL) { DEF_INSTALL.prompt(); try { await DEF_INSTALL.userChoice; } catch (e) { } DEF_INSTALL = null; return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -1496,7 +1502,7 @@ async function installApp() {
     '</div><div class="modal-f"><button type="button" class="btn btn-pri" data-act="modalClose">Mengerti</button></div>');
 }
 const ACT = {
-  installApp, theme: toggleTheme, logout: doLogout, modalClose: closeModal, closeSheet,
+  installApp, updateApp, theme: toggleTheme, logout: doLogout, modalClose: closeModal, closeSheet,
   goScan: () => navigate('scan'), bimbinganFor: t => bimbinganForm(t.dataset.id), logoClear: () => { LOGO_NEW = ''; cdPreview(); }, goSettings: () => navigate('pengaturan'),
   moreMenu: () => { $('#mSheet').classList.add('on'); $('#sheetBg').classList.add('on'); },
   resync: () => { closeSheet(); refresh(false); },
