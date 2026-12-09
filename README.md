@@ -50,3 +50,4 @@ Panduan lengkap: lihat `PANDUAN-INSTALASI.md`.
 - Tampil juga sebelum login (identitas publik, disimpan di HP agar langsung muncul).
 - Pembaruan 20: popup hasil scan (foto, nama, dapukan) yang hilang otomatis.
 - Pembaruan 20.1: tombol 'Perbarui aplikasi' di Pengaturan (membersihkan cache aplikasi & memuat versi terbaru).
+- Pembaruan 21: absen manual — ketuk Hadir/Izin/Sakit/Alpa langsung menyimpan.

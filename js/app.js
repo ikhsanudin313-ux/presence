@@ -981,9 +981,10 @@ RENDER.scan = function () {
     '<form id="mnForm" novalidate><div class="fld"><label for="mnP">Belum absen <span id="mnCnt" class="tag"></span></label><input class="input" id="mnP" placeholder="Cari nama atau kode…" autocomplete="off"><div id="mnList" class="mn-list" role="listbox" aria-label="Daftar pengurus"></div><div class="help" id="mnSel">Ketuk nama pada daftar untuk memilih.</div><label style="display:flex;gap:.5rem;align-items:center;margin-top:.375rem;font-size:.8125rem"><input type="checkbox" id="mnAll"> Tampilkan juga yang sudah absen (untuk mengubah status)</label></div>' +
     '<div class="fld"><span class="lbl">Status kehadiran</span><div class="seg"><label><input type="radio" name="mnS" value="Hadir" checked><span class="H">Hadir</span></label><label><input type="radio" name="mnS" value="Izin"><span class="I">Izin</span></label><label><input type="radio" name="mnS" value="Sakit"><span class="S">Sakit</span></label><label><input type="radio" name="mnS" value="Alpa"><span class="A">Alpa</span></label></div></div>' +
     '<div class="fld"><label for="mnK">Keterangan (opsional)</label><textarea class="textarea" id="mnK" maxlength="200" style="min-height:4rem" placeholder="Contoh: ID card tertinggal di rumah"></textarea></div>' +
-    '<div class="err" id="mnErr" role="alert"></div><button class="btn btn-pri btn-block" type="submit"><i class="bi bi-cloud-check"></i> Simpan Manual &amp; Sinkron</button></form></div>' +
+    '<div class="err" id="mnErr" role="alert"></div><div class="help"><i class="bi bi-lightning-charge"></i> Ketuk status (Hadir/Izin/Sakit/Alpa) untuk langsung menyimpan. Isi keterangan lebih dulu bila perlu.</div></form></div>' +
     '<div class="card card-p"><div class="card-h"><div><h3>Live Log Presensi Sesi Ini</h3><p>Auto-refresh · gabungan scan &amp; manual</p></div></div><div class="tbl-wrap cards"><table class="t rt" id="scLog"></table></div></div></div>';
   $('#mnForm').onsubmit = manualSubmit;
+  $('#mnForm').addEventListener('click', e => { const i = e.target; if (i && i.matches && i.matches('input[name=mnS]')) manualSubmit(e); });
   $('#mnP').oninput = debounce(fillMn, 120); $('#mnAll').onchange = fillMn;
   $('#scIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); scanSubmit(); } };
   $('#scSndBtn').innerHTML = '<i class="bi ' + (ST.sc.sound ? 'bi-volume-up' : 'bi-volume-mute') + '"></i>';
@@ -1094,7 +1095,7 @@ function doScan(raw, metode) {
     });
 }
 function manualSubmit(ev) {
-  ev.preventDefault();
+  if (ev.type !== 'click') ev.preventDefault();
   const j = ST.jById[ST.sc.jadwalId], v = $('#mnP').value.trim(), err = $('#mnErr'); err.textContent = '';
   const code = v.toUpperCase();
   const p = ST.pById[ST.sc.mnSel] || ST.pByKode[code] || ST.act.filter(x => x.Nama.toLowerCase() === v.toLowerCase())[0];
@@ -1487,7 +1488,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '20.1';
+const APP_VER = '21';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
