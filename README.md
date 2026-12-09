@@ -51,3 +51,8 @@ Panduan lengkap: lihat `PANDUAN-INSTALASI.md`.
 - Pembaruan 20: popup hasil scan (foto, nama, dapukan) yang hilang otomatis.
 - Pembaruan 20.1: tombol 'Perbarui aplikasi' di Pengaturan (membersihkan cache aplikasi & memuat versi terbaru).
 - Pembaruan 21: absen manual — ketuk Hadir/Izin/Sakit/Alpa langsung menyimpan.
+
+## Pembaruan 22 — Form jadwal & izin wajib alasan
+- Form "Tambah Jadwal Pengajian": tanpa Kategori; Hari otomatis dari tanggal; Materi & Pemateri bisa lebih dari satu; Tempat Pengajian; kolom NB.
+- Absen manual: status Izin wajib disertai alasan (dicek di aplikasi dan di server).
+- Kolom baru di sheet Jadwal: Materi, Catatan, Hari (dibuat otomatis).

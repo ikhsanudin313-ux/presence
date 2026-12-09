@@ -22,6 +22,8 @@ const debounce = (fn, ms) => { let t; return function () { const a = arguments; 
 const HARI = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const dObj = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const linesOf = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
+const joinL = (v, sep) => linesOf(v).join(sep || ', ');
 const fmtTgl = (s, short) => { const d = dObj(s); if (!d) return s || '-'; return (short ? '' : HARI[d.getDay()] + ', ') + d.getDate() + ' ' + (short ? BULAN[d.getMonth()].slice(0, 3) : BULAN[d.getMonth()]) + ' ' + d.getFullYear(); };
 const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 const nowStr = () => { const d = new Date(); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); };
@@ -359,7 +361,7 @@ RENDER.dashboard = function () {
     '<div class="legend" style="margin-top:.75rem"><span><i style="background:var(--pri)"></i>Hadir ' + lc.h + '</span><span><i style="background:var(--gold)"></i>Izin ' + lc.i + '</span><span><i style="background:var(--blue)"></i>Sakit ' + lc.s + '</span><span><i style="background:var(--rose)"></i>Alpa ' + lc.a + '</span></div></div></div>' +
     '<div class="grid g-8-4" style="margin-top:1rem">' +
     '<div class="card card-p banner"><span class="tag">PENGAJIAN ' + (live && live.Status === 'Berlangsung' ? 'BERLANGSUNG' : 'TERDEKAT BERIKUTNYA') + '</span>' +
-    (live ? '<h3>' + esc(live.Tema) + '</h3><p><i class="bi bi-clock"></i> ' + fmtTgl(live.Tanggal) + ' • ' + esc(live.Mulai) + (live.Selesai ? '–' + esc(live.Selesai) : '') + ' WIB' + (live.Pemateri ? '<br><i class="bi bi-person"></i> ' + esc(live.Pemateri) : '') + '</p>' +
+    (live ? '<h3>' + esc(live.Tema) + '</h3><p><i class="bi bi-clock"></i> ' + fmtTgl(live.Tanggal) + ' • ' + esc(live.Mulai) + (live.Selesai ? '–' + esc(live.Selesai) : '') + ' WIB' + (live.Pemateri ? '<br><i class="bi bi-person"></i> ' + esc(joinL(live.Pemateri)) : '') + '</p>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem">' + (canScan() ? '<button class="btn btn-w" data-act="openScan" data-id="' + live.ID + '"><i class="bi bi-person-check"></i> Buka Presensi Sesi Ini</button>' : '<button class="btn btn-w" data-go="jadwal"><i class="bi bi-calendar-event"></i> Lihat Jadwal</button>') + '</div>'
       : '<h3>Belum ada jadwal</h3><p>Tambahkan jadwal pengajian untuk mulai mencatat kehadiran.</p><div style="margin-top:1rem"><button class="btn btn-w" data-go="jadwal"><i class="bi bi-calendar-plus"></i> ' + (canScan() ? 'Kelola Jadwal' : 'Lihat Jadwal') + '</button></div>') + '</div>' +
     '<div class="card card-p"><div class="card-h"><div><h3>Aktivitas Scan Terbaru</h3><p>Pembaruan langsung dari Google Sheets</p></div></div><div class="feed">' +
@@ -880,7 +882,7 @@ function printPresensi(jid) {
   const rowsH = ppl.map((p, i) => { const k = ST.kMap[j.ID + '|' + p.ID]; if (k) c[k.Status] = (c[k.Status] || 0) + 1; else c.Belum++;
     return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(p.Nama) + '</td><td>' + esc(p.Kelompok) + '</td><td>' + esc(p.Dapukan) + '</td><td class="c">' + (k ? esc(k.Status) : '') + '</td><td class="c">' + (k ? esc(String(k.Waktu).slice(11, 16)) : '') + '</td><td>' + (k ? esc(k.Keterangan || '') : '') + '</td><td style="width:22mm"></td></tr>'; }).join('');
   const pd = ST.D.filter(d => d.JadwalID === j.ID);
-  doPrint('<div class="prep"><h1>Daftar Hadir Pengajian Pengurus — ' + esc(ST.config.AppName) + '</h1><p><b>' + esc(j.Tema) + '</b> · ' + esc(fmtTgl(j.Tanggal)) + ' · ' + esc(j.Mulai) + (j.Selesai ? '–' + esc(j.Selesai) : '') + ' WIB' + (j.Tempat ? ' · ' + esc(j.Tempat) : '') + (j.Pemateri ? ' · Pemateri: ' + esc(j.Pemateri) : '') + '</p>' +
+  doPrint('<div class="prep"><h1>Daftar Hadir Pengajian Pengurus — ' + esc(ST.config.AppName) + '</h1><p><b>' + esc(j.Tema) + '</b> · ' + esc(fmtTgl(j.Tanggal)) + ' · ' + esc(j.Mulai) + (j.Selesai ? '–' + esc(j.Selesai) : '') + ' WIB' + (j.Tempat ? ' · ' + esc(j.Tempat) : '') + (j.Materi ? ' · Materi: ' + esc(joinL(j.Materi)) : '') + (j.Pemateri ? ' · Pemateri: ' + esc(joinL(j.Pemateri)) : '') + (j.Catatan ? '<br>NB: ' + esc(j.Catatan) : '') + '</p>' +
     '<p><b>Total hadir ' + (c.Hadir + pd.length) + '</b> (pengurus wajib ' + c.Hadir + ' + pendamping ' + pd.length + ') · Izin ' + c.Izin + ' · Sakit ' + c.Sakit + ' · Alpa ' + c.Alpa + ' · Belum tercatat ' + c.Belum + ' · Pendamping ' + pd.length + ' · Dicetak ' + esc(fmtTgl(todayStr())) + '</p>' +
     '<table><thead><tr><th>No</th><th>Nama</th><th>Kelompok</th><th>Dapukan</th><th>Status</th><th>Jam</th><th>Keterangan</th><th>Paraf</th></tr></thead><tbody>' + rowsH + '</tbody></table>' +
     (pd.length ? '<h1 style="font-size:12pt;margin:6mm 0 2mm">Pendamping Hadir (' + pd.length + ')</h1><table><thead><tr><th>No</th><th>Nama</th><th>Kelompok</th><th>Desa</th><th>Dapukan</th><th>Jam</th><th>Paraf</th></tr></thead><tbody>' + pd.map((d, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(d.Nama) + '</td><td>' + esc(d.Kelompok) + '</td><td>' + esc(d.Desa) + '</td><td>' + esc(d.Dapukan) + '</td><td class="c">' + esc(String(d.Waktu).slice(11, 16)) + '</td><td style="width:22mm"></td></tr>').join('') + '</tbody></table>' : '') + '</div>');
@@ -889,7 +891,7 @@ RENDER.jadwal = function () {
   const el = $('#page-jadwal'), master = ST.user.peran === 'master', live = pickLive();
   let list = ST.J.slice(); const q = ST.jd.q.toLowerCase();
   if (ST.jd.st) list = list.filter(j => j.Status === ST.jd.st);
-  if (q) list = list.filter(j => (j.Tema + ' ' + j.Pemateri + ' ' + j.Tempat + ' ' + j.Kategori).toLowerCase().indexOf(q) >= 0);
+  if (q) list = list.filter(j => (j.Tema + ' ' + j.Pemateri + ' ' + (j.Materi || '') + ' ' + j.Tempat).toLowerCase().indexOf(q) >= 0);
   const open = list.filter(j => j.Status !== 'Selesai').sort(cmpJ), closed = list.filter(j => j.Status === 'Selesai').sort(cmpJ).reverse(); list = open.concat(closed);
   el.innerHTML =
     '<div class="ph"><div><span class="tag"><i class="bi bi-calendar-event"></i> Modul Jadwal &amp; Agenda</span><h1 style="margin-top:.5rem">Manajemen <em>Jadwal Pengajian</em></h1><p>Kelola agenda pengajian rutin pengurus, pemateri, dan lokasi.</p></div>' +
@@ -902,7 +904,7 @@ RENDER.jadwal = function () {
     '<div class="grid g2">' + (list.length ? list.map(j => {
       const c = sessCounts(j), isLive = j.Status === 'Berlangsung', isNext = live && live.ID === j.ID && !isLive;
       return '<div class="card ses hov ' + (isLive ? 'live' : isNext ? 'next' : '') + '"><div class="ses-top"><div class="ses-no"><small>SESI</small><b>' + ST.noOf[j.ID] + '</b></div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap">' + statusChipJ(j) + '<span class="mono mute">' + fmtTgl(j.Tanggal) + '</span></div><h4 style="margin-top:.375rem">' + esc(j.Tema) + '</h4></div></div>' +
-        '<div class="ses-meta"><span><i class="bi bi-clock"></i>' + esc(j.Mulai) + (j.Selesai ? '–' + esc(j.Selesai) : '') + ' WIB</span>' + (j.Tempat ? '<span><i class="bi bi-geo-alt"></i>' + esc(j.Tempat) + '</span>' : '') + (j.Pemateri ? '<span><i class="bi bi-person"></i>' + esc(j.Pemateri) + '</span>' : '') + '<span><i class="bi bi-tag"></i>' + esc(j.Kategori) + '</span></div>' +
+        '<div class="ses-meta"><span><i class="bi bi-clock"></i>' + esc(j.Mulai) + (j.Selesai ? '–' + esc(j.Selesai) : '') + ' WIB</span>' + (j.Tempat ? '<span><i class="bi bi-geo-alt"></i>' + esc(j.Tempat) + '</span>' : '') + (j.Materi ? '<span><i class="bi bi-book"></i>' + esc(joinL(j.Materi)) + '</span>' : '') + (j.Pemateri ? '<span><i class="bi bi-person"></i>' + esc(joinL(j.Pemateri)) + '</span>' : '') + '</div>' + (j.Catatan ? '<div class="help" style="margin-top:.375rem"><b>NB:</b> ' + esc(j.Catatan) + '</div>' : '') +
         (j.Status === 'Selesai' || c.h + c.i + c.s + c.p ? '<div><div class="bar" style="margin-bottom:.375rem"><i style="width:' + (c.n ? c.h / c.n * 100 : 0) + '%"></i></div><div class="mini"><span class="chip c-H nodot">H ' + c.h + '</span><span class="chip c-I nodot">I ' + c.i + '</span><span class="chip c-S nodot">S ' + c.s + '</span><span class="chip c-A nodot">A ' + c.a + '</span><span class="mute">' + fmtPct(c.n ? c.h / c.n * 100 : 0) + '</span></div><div class="mini" style="margin-top:.25rem"><span class="chip c-N nodot">Pendamping ' + c.p + '</span><span class="mute">Total hadir <b>' + c.tot + '</b></span></div></div>' : '') +
         '<div class="ses-bot"><div style="display:flex;gap:.375rem;flex-wrap:wrap">' + '<button class="btn btn-2 btn-sm" data-act="printPres" data-id="' + j.ID + '"><i class="bi bi-printer"></i> Cetak Absensi</button>' + (j.Status !== 'Selesai' && canScan() ? '<button class="btn btn-pri btn-sm" data-act="openScan" data-id="' + j.ID + '"><i class="bi bi-upc-scan"></i> Buka Terminal Scan</button>' : '<button class="btn btn-2 btn-sm" data-act="viewPresensi" data-id="' + j.ID + '"><i class="bi bi-eye"></i> Lihat Presensi</button>' + (j.Status === 'Selesai' && canScan() ? '<button class="btn btn-2 btn-sm" data-act="statusJadwal" data-id="' + j.ID + '" data-s="Berlangsung"><i class="bi bi-unlock"></i> Buka Kembali</button>' : '')) + '</div>' +
         '<div style="display:flex;gap:.25rem">' + (canScan() ? '<button class="btn btn-ghost btn-sm btn-ic" data-act="editJadwal" data-id="' + j.ID + '" aria-label="Ubah"><i class="bi bi-pencil"></i></button>' : '') + (master ? '<button class="btn btn-ghost btn-sm btn-ic" data-act="delJadwal" data-id="' + j.ID + '" aria-label="Hapus"><i class="bi bi-trash"></i></button>' : '') + '</div></div></div>';
@@ -913,19 +915,34 @@ RENDER.jadwal = function () {
 function jadwalForm(id) {
   const j = id ? ST.jById[id] : null, v = k => esc(j ? j[k] || '' : '');
   const nextSun = (() => { const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })();
-  openModal('<div class="modal-h"><h3>' + (j ? 'Ubah Jadwal Kajian' : 'Tambah Jadwal Kajian') + '</h3><button class="btn btn-ghost btn-ic btn-sm" data-act="modalClose" aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div>' +
+  const row = (cls, val, ph) => '<div class="lst-r" style="display:flex;gap:.375rem;margin-bottom:.375rem"><input class="input ' + cls + '" maxlength="120" placeholder="' + ph + '" value="' + esc(val) + '" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm btn-ic" data-lstdel aria-label="Hapus"><i class="bi bi-x-lg"></i></button></div>';
+  const rowsOf = (cls, str, ph) => (linesOf(str).length ? linesOf(str) : ['']).map(x => row(cls, x, ph)).join('');
+  openModal('<div class="modal-h"><h3>' + (j ? 'Ubah Jadwal Pengajian' : 'Tambah Jadwal Pengajian') + '</h3><button class="btn btn-ghost btn-ic btn-sm" data-act="modalClose" aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div>' +
     '<form id="fJd" novalidate><div class="modal-b">' +
-    '<div class="fld"><label for="jTema">Judul / tema kajian *</label><input class="input" id="jTema" value="' + v('Tema') + '" maxlength="140" required></div>' +
-    '<div class="row c2"><div class="fld"><label for="jTgl">Tanggal *</label><input class="input" id="jTgl" type="date" value="' + (j ? j.Tanggal : nextSun) + '" required></div><div class="fld"><label for="jKat">Kategori</label><input class="input" id="jKat" list="dlKat" value="' + (j ? v('Kategori') : 'Kajian Rutin Ahad Pagi') + '" maxlength="60"><datalist id="dlKat">' + uniq(ST.J, 'Kategori').map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div></div>' +
+    '<div class="fld"><label for="jTema">Judul / tema pengajian *</label><input class="input" id="jTema" value="' + v('Tema') + '" maxlength="140" required></div>' +
+    '<div class="row c2"><div class="fld"><label for="jTgl">Tanggal *</label><input class="input" id="jTgl" type="date" value="' + (j ? j.Tanggal : nextSun) + '" required></div><div class="fld"><label for="jHari">Hari</label><input class="input" id="jHari" readonly tabindex="-1" style="background:var(--bg);font-weight:600"></div></div>' +
     '<div class="row c2"><div class="fld"><label for="jMul">Mulai *</label><input class="input" id="jMul" type="time" value="' + (j ? j.Mulai : '06:00') + '" required></div><div class="fld"><label for="jSel">Selesai</label><input class="input" id="jSel" type="time" value="' + (j ? j.Selesai : '08:30') + '"></div></div>' +
-    '<div class="row c2"><div class="fld"><label for="jTmp">Lokasi</label><input class="input" id="jTmp" value="' + (j ? v('Tempat') : 'Aula Utama') + '" maxlength="100"></div><div class="fld"><label for="jPem">Pemateri</label><input class="input" id="jPem" list="dlPem" value="' + v('Pemateri') + '" maxlength="80"><datalist id="dlPem">' + uniq(ST.J, 'Pemateri').map(x => '<option value="' + esc(x) + '">').join('') + '</datalist></div></div>' +
+    '<div class="fld"><label>Materi</label><div id="jMatL">' + rowsOf('jmat', j && j.Materi, 'Judul materi') + '</div><button type="button" class="btn btn-2 btn-sm" id="jMatAdd"><i class="bi bi-plus-lg"></i> Tambah materi</button></div>' +
+    '<div class="fld"><label>Pemateri</label><div id="jPemL">' + rowsOf('jpem', j && j.Pemateri, 'Nama pemateri') + '</div><button type="button" class="btn btn-2 btn-sm" id="jPemAdd"><i class="bi bi-plus-lg"></i> Tambah pemateri</button></div>' +
+    '<div class="fld"><label for="jTmp">Tempat Pengajian</label><input class="input" id="jTmp" value="' + (j ? v('Tempat') : 'Aula Utama') + '" maxlength="100"></div>' +
     (j ? '<div class="fld"><label for="jSt">Status</label><select class="select" id="jSt">' + ['Terjadwal', 'Berlangsung', 'Selesai'].map(s => '<option ' + (j.Status === s ? 'selected' : '') + '>' + s + '</option>').join('') + '</select></div>' : '') +
+    '<div class="fld"><label for="jNb">NB (catatan)</label><textarea class="textarea" id="jNb" maxlength="500" style="min-height:4.5rem" placeholder="Catatan tambahan untuk pengajian ini">' + v('Catatan') + '</textarea></div>' +
     '<div class="err" id="fErr" role="alert"></div></div><div class="modal-f"><button type="button" class="btn btn-2" data-act="modalClose">Batal</button><button type="submit" class="btn btn-pri"><i class="bi bi-check2"></i> Simpan &amp; Jadwalkan</button></div></form>',
     box => {
+      const hari = () => { const d = dObj($('#jTgl', box).value); $('#jHari', box).value = d ? HARI[d.getDay()] : ''; };
+      $('#jTgl', box).oninput = hari; $('#jTgl', box).onchange = hari; hari();
+      const wire = (listId, addId, cls, ph) => {
+        const L = $(listId, box);
+        $(addId, box).onclick = () => { L.insertAdjacentHTML('beforeend', row(cls, '', ph)); L.lastChild.querySelector('input').focus(); };
+        L.onclick = e => { const x = e.target.closest('[data-lstdel]'); if (!x) return; if (L.children.length > 1) x.closest('.lst-r').remove(); else x.closest('.lst-r').querySelector('input').value = ''; };
+      };
+      wire('#jMatL', '#jMatAdd', 'jmat', 'Judul materi'); wire('#jPemL', '#jPemAdd', 'jpem', 'Nama pemateri');
+      const vals = c => [...box.querySelectorAll('.' + c)].map(x => x.value.trim()).filter(Boolean).join('\n');
       $('#fJd', box).onsubmit = ev => {
         ev.preventDefault();
-        const rec = { ID: j ? j.ID : '', Tema: $('#jTema').value.trim(), Tanggal: $('#jTgl').value, Mulai: $('#jMul').value, Selesai: $('#jSel').value, Tempat: $('#jTmp').value.trim(), Pemateri: $('#jPem').value.trim(), Kategori: $('#jKat').value.trim(), Status: j ? $('#jSt').value : 'Terjadwal' };
-        if (!rec.Tema || !rec.Tanggal || !rec.Mulai) { $('#fErr').textContent = 'Tema, tanggal, dan jam mulai wajib diisi.'; return; }
+        const rec = { ID: j ? j.ID : '', Tema: $('#jTema').value.trim(), Tanggal: $('#jTgl').value, Mulai: $('#jMul').value, Selesai: $('#jSel').value, Tempat: $('#jTmp').value.trim(), Pemateri: vals('jpem'), Materi: vals('jmat'), Catatan: $('#jNb').value.trim(), Status: j ? $('#jSt').value : 'Terjadwal' };
+        if (!rec.Tema || !rec.Tanggal || !rec.Mulai) { $('#fErr').textContent = 'Judul, tanggal, dan jam mulai wajib diisi.'; return; }
+        const d = dObj(rec.Tanggal); rec.Hari = d ? HARI[d.getDay()] : '';
         saveJadwal(rec);
       };
     });
@@ -980,11 +997,13 @@ RENDER.scan = function () {
     '<div class="card card-p"><div class="card-h"><div><h3>Presensi Manual &amp; Keterangan</h3><p>Untuk kartu tertinggal, rusak, atau izin/sakit</p></div></div>' +
     '<form id="mnForm" novalidate><div class="fld"><label for="mnP">Belum absen <span id="mnCnt" class="tag"></span></label><input class="input" id="mnP" placeholder="Cari nama atau kode…" autocomplete="off"><div id="mnList" class="mn-list" role="listbox" aria-label="Daftar pengurus"></div><div class="help" id="mnSel">Ketuk nama pada daftar untuk memilih.</div><label style="display:flex;gap:.5rem;align-items:center;margin-top:.375rem;font-size:.8125rem"><input type="checkbox" id="mnAll"> Tampilkan juga yang sudah absen (untuk mengubah status)</label></div>' +
     '<div class="fld"><span class="lbl">Status kehadiran</span><div class="seg"><label><input type="radio" name="mnS" value="Hadir" checked><span class="H">Hadir</span></label><label><input type="radio" name="mnS" value="Izin"><span class="I">Izin</span></label><label><input type="radio" name="mnS" value="Sakit"><span class="S">Sakit</span></label><label><input type="radio" name="mnS" value="Alpa"><span class="A">Alpa</span></label></div></div>' +
-    '<div class="fld"><label for="mnK">Keterangan (opsional)</label><textarea class="textarea" id="mnK" maxlength="200" style="min-height:4rem" placeholder="Contoh: ID card tertinggal di rumah"></textarea></div>' +
-    '<div class="err" id="mnErr" role="alert"></div><div class="help"><i class="bi bi-lightning-charge"></i> Ketuk status (Hadir/Izin/Sakit/Alpa) untuk langsung menyimpan. Isi keterangan lebih dulu bila perlu.</div></form></div>' +
+    '<div class="fld"><label for="mnK" id="mnKL">Keterangan (opsional)</label><textarea class="textarea" id="mnK" maxlength="200" style="min-height:4rem" placeholder="Contoh: ID card tertinggal di rumah"></textarea><button type="button" class="btn btn-pri btn-sm hide" id="mnIzinBtn" style="margin-top:.5rem;align-self:flex-start"><i class="bi bi-check2"></i> Simpan Izin</button></div>' +
+    '<div class="err" id="mnErr" role="alert"></div><div class="help"><i class="bi bi-lightning-charge"></i> Ketuk status (Hadir/Izin/Sakit/Alpa) untuk langsung menyimpan. Untuk <b>Izin</b>, alasan wajib diisi.</div></form></div>' +
     '<div class="card card-p"><div class="card-h"><div><h3>Live Log Presensi Sesi Ini</h3><p>Auto-refresh · gabungan scan &amp; manual</p></div></div><div class="tbl-wrap cards"><table class="t rt" id="scLog"></table></div></div></div>';
   $('#mnForm').onsubmit = manualSubmit;
-  $('#mnForm').addEventListener('click', e => { const i = e.target; if (i && i.matches && i.matches('input[name=mnS]')) manualSubmit(e); });
+  const izinUI = () => { const iz = ($('input[name=mnS]:checked') || {}).value === 'Izin'; $('#mnKL').innerHTML = iz ? 'Alasan izin <span style="color:var(--rose-d)">*</span>' : 'Keterangan (opsional)'; if (!iz) $('#mnIzinBtn').classList.add('hide'); };
+  $('#mnForm').addEventListener('click', e => { const i = e.target; if (i && i.matches && i.matches('input[name=mnS]')) { izinUI(); manualSubmit(e); } });
+  $('#mnIzinBtn').onclick = e => manualSubmit(e);
   $('#mnP').oninput = debounce(fillMn, 120); $('#mnAll').onchange = fillMn;
   $('#scIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); scanSubmit(); } };
   $('#scSndBtn').innerHTML = '<i class="bi ' + (ST.sc.sound ? 'bi-volume-up' : 'bi-volume-mute') + '"></i>';
@@ -1101,7 +1120,10 @@ function manualSubmit(ev) {
   const p = ST.pById[ST.sc.mnSel] || ST.pByKode[code] || ST.act.filter(x => x.Nama.toLowerCase() === v.toLowerCase())[0];
   if (!j) { err.textContent = 'Pilih sesi terlebih dahulu.'; return; }
   if (!p) { err.textContent = 'Pilih pengurus dari daftar terlebih dahulu.'; return; }
-  const status = $('input[name=mnS]:checked').value, ket = $('#mnK').value.trim(), key = j.ID + '|' + p.ID, ex = ST.kMap[key], prev = ex ? Object.assign({}, ex) : null;
+  const status = $('input[name=mnS]:checked').value, ket = $('#mnK').value.trim();
+  if (status === 'Izin' && ket.length < 3) { err.textContent = 'Izin wajib disertai alasan. Tulis alasan di bawah, lalu tekan Simpan Izin.'; $('#mnIzinBtn').classList.remove('hide'); $('#mnK').focus(); return; }
+  $('#mnIzinBtn').classList.add('hide');
+  const key = j.ID + '|' + p.ID, ex = ST.kMap[key], prev = ex ? Object.assign({}, ex) : null;
   const rec = { ID: 'tmp' + uid(), JadwalID: j.ID, PengurusID: p.ID, Status: status, Metode: 'Manual', Keterangan: ket, Waktu: nowStr(), Oleh: ST.user.username, _pending: true };
   if (ex) Object.assign(ex, rec, { ID: ex.ID }); else ST.K.push(rec);
   ST.sc.mnSel = null; $('#mnP').value = ''; $('#mnK').value = ''; index(); rScanLive(); toast(p.Nama + ' → ' + status);
@@ -1275,7 +1297,7 @@ function lapExport() {
   const { sess, rows } = lapData();
   const head = ['No', 'Kode', 'Nama', 'Kelompok', 'Dapukan'].concat(sess.map(j => 'S' + ST.noOf[j.ID] + ' ' + j.Tanggal)).concat(['Hadir', 'Izin', 'Sakit', 'Alpa', 'Persentase (%)']);
   const data = rows.map((r, i) => [i + 1, r.p.Kode, r.p.Nama, r.p.Kelompok, r.p.Dapukan].concat(sess.map(j => { const k = ST.kMap[j.ID + '|' + r.p.ID]; return k ? k.Status : 'Alpa'; })).concat([r.h, r.i, r.s, r.a, Math.round(r.pct * 10) / 10]));
-  exportXlsx([{ name: 'Rekap Kehadiran', rows: [head].concat(data) }, { name: 'Pendamping', rows: [['No', 'Tanggal', 'Sesi', 'Nama', 'Kelompok', 'Desa', 'Dapukan', 'Jam']].concat(lapPdp().map((x, i) => [i + 1, x.j.Tanggal, x.j.Tema, x.d.Nama, x.d.Kelompok, x.d.Desa, x.d.Dapukan, String(x.d.Waktu).slice(11, 16)])) }, { name: 'Daftar Sesi', rows: [['Sesi', 'Tanggal', 'Tema', 'Pemateri', 'Tempat', 'Pengurus Hadir', 'Pendamping Hadir', 'Total Hadir']].concat(sess.map(j => { const c = sessCounts(j); return [ST.noOf[j.ID], j.Tanggal, j.Tema, j.Pemateri, j.Tempat, c.h, c.p, c.tot]; })) }], 'Rekap_Kehadiran_' + todayStr() + '.xlsx');
+  exportXlsx([{ name: 'Rekap Kehadiran', rows: [head].concat(data) }, { name: 'Pendamping', rows: [['No', 'Tanggal', 'Sesi', 'Nama', 'Kelompok', 'Desa', 'Dapukan', 'Jam']].concat(lapPdp().map((x, i) => [i + 1, x.j.Tanggal, x.j.Tema, x.d.Nama, x.d.Kelompok, x.d.Desa, x.d.Dapukan, String(x.d.Waktu).slice(11, 16)])) }, { name: 'Daftar Sesi', rows: [['Sesi', 'Tanggal', 'Tema', 'Pemateri', 'Tempat', 'Pengurus Hadir', 'Pendamping Hadir', 'Total Hadir']].concat(sess.map(j => { const c = sessCounts(j); return [ST.noOf[j.ID], j.Tanggal, j.Tema, joinL(j.Pemateri, '; '), j.Tempat, c.h, c.p, c.tot]; })) }], 'Rekap_Kehadiran_' + todayStr() + '.xlsx');
 }
 function lapPrint() {
   const { sess, rows } = lapData(), last = sess.slice(-12);
@@ -1488,7 +1510,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '21';
+const APP_VER = '22';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
@@ -1523,7 +1545,7 @@ const ACT = {
   pgPage: t => { ST.pg.page = +t.dataset.n; rPgTable(); },
   addJadwal: () => jadwalForm(), editJadwal: t => jadwalForm(t.dataset.id), delJadwal: t => delJadwal(t.dataset.id),
   statusJadwal: t => setStatusJadwal(t.dataset.id, t.dataset.s), viewPresensi: t => viewPresensi(t.dataset.id),
-  exportJadwal: () => exportXlsx([{ name: 'Jadwal', rows: [['Sesi', 'Tanggal', 'Mulai', 'Selesai', 'Tempat', 'Tema', 'Pemateri', 'Kategori', 'Status']].concat(ST.J.slice().sort(cmpJ).map(j => [ST.noOf[j.ID], j.Tanggal, j.Mulai, j.Selesai, j.Tempat, j.Tema, j.Pemateri, j.Kategori, j.Status])) }], 'Jadwal_' + todayStr() + '.xlsx'),
+  exportJadwal: () => exportXlsx([{ name: 'Jadwal', rows: [['Sesi', 'Hari', 'Tanggal', 'Mulai', 'Selesai', 'Tempat', 'Tema', 'Materi', 'Pemateri', 'NB', 'Status']].concat(ST.J.slice().sort(cmpJ).map(j => [ST.noOf[j.ID], j.Hari || (dObj(j.Tanggal) ? HARI[dObj(j.Tanggal).getDay()] : ''), j.Tanggal, j.Mulai, j.Selesai, j.Tempat, j.Tema, joinL(j.Materi, '; '), joinL(j.Pemateri, '; '), j.Catatan || '', j.Status])) }], 'Jadwal_' + todayStr() + '.xlsx'),
   openScan: t => { ST.sc.jadwalId = t.dataset.id; navigate('scan'); },
   scanStart: startCam, scanSubmit, scanUndo: t => scanUndo(t.dataset.id), closeSesi: t => closeSesi(t.dataset.id),
   scanSound: () => { ST.sc.sound = !ST.sc.sound; const b = $('#scSndBtn'); if (b) b.innerHTML = '<i class="bi ' + (ST.sc.sound ? 'bi-volume-up' : 'bi-volume-mute') + '"></i>'; },
