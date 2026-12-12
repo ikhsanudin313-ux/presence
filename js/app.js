@@ -1167,12 +1167,13 @@ async function closeSesi(id) {
 /* Kamera: jalur utama = getUserMedia + BarcodeDetector bawaan browser (cepat, andal di Chrome Android).
    Cadangan = Html5Qrcode (dimuat malas) untuk browser tanpa BarcodeDetector. */
 function camError(e) {
+  if (typeof e === 'string') e = { name: /denied|permission|NotAllowed/i.test(e) ? 'NotAllowedError' : /NotFound|no camera/i.test(e) ? 'NotFoundError' : /NotReadable|in use|Could not start/i.test(e) ? 'NotReadableError' : '', message: e };
   const n = e && e.name || '';
   if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return 'Izin kamera ditolak. Ketuk ikon gembok di bilah alamat → Izin → Kamera → Izinkan, lalu muat ulang halaman.';
   if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'Kamera tidak ditemukan di perangkat ini.';
   if (n === 'NotReadableError' || n === 'AbortError') return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu lalu coba lagi.';
   if (n === 'SecurityError') return 'Kamera hanya bisa dipakai lewat alamat HTTPS.';
-  return (e && e.message) || 'Kamera tidak dapat dibuka.';
+  return (e && e.message && e.message !== 'Kamera tidak dapat dibuka.' ? e.message : 'Kamera tidak dapat dibuka. Pastikan kamera laptop aktif dan izinkan akses kamera untuk situs ini.');
 }
 async function nativeSupported() {
   try { if (!('BarcodeDetector' in window)) return false; const f = await window.BarcodeDetector.getSupportedFormats(); return f.indexOf('code_128') >= 0; } catch (e) { return false; }
@@ -1190,9 +1191,18 @@ async function startCam() {
     msg.innerHTML = '<i class="bi bi-camera-video-off"></i><div style="margin-bottom:.5rem"><b>Kamera tidak dapat dibuka</b></div><div class="help" style="color:#94A3B8;margin-bottom:.75rem">' + esc(camError(e)) + '</div><button class="btn btn-pri btn-sm" data-act="scanStart"><i class="bi bi-arrow-repeat"></i> Coba Lagi</button>';
   }
 }
+/* Ambil aliran kamera dengan cadangan bertahap: kamera belakang (HP) → kamera apa pun (laptop/webcam). */
+async function getStream() {
+  const md = navigator.mediaDevices, tries = [
+    { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    { width: { ideal: 1280 }, height: { ideal: 720 } }, true];
+  let last;
+  for (const v of tries) { try { return await md.getUserMedia({ audio: false, video: v }); } catch (e) { last = e; if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) break; } }
+  throw last;
+}
 async function startNativeCam() {
   const holder = $('#camReader'); holder.innerHTML = '';
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  const stream = await getStream();
   const v = document.createElement('video');
   v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('autoplay', ''); v.muted = true; v.playsInline = true;
   v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000';
@@ -1211,7 +1221,13 @@ async function startLibCam() {
   await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
   $('#camReader').innerHTML = '';
   ST.sc.cam = ST.sc.cam || new Html5Qrcode('camReader', { formatsToSupport: [Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.QR_CODE], verbose: false });
-  await ST.sc.cam.start({ facingMode: 'environment' }, { fps: 12, qrbox: (w, h) => ({ width: Math.floor(w * .85), height: Math.floor(h * .4) }) }, txt => onCamCode(txt), () => {});
+  let cam = { facingMode: 'environment' };
+  try {
+    const t = await getStream(); t.getTracks().forEach(x => x.stop());   // memastikan izin diberikan & ada kamera
+    const list = await Html5Qrcode.getCameras();
+    if (list && list.length) { const back = list.filter(c => /back|rear|environment|belakang/i.test(c.label || ''))[0]; cam = (back || list[0]).id; }
+  } catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'NotFoundError' || e.name === 'NotReadableError')) throw e; }
+  await ST.sc.cam.start(cam, { fps: 12, qrbox: (w, h) => ({ width: Math.floor(w * .85), height: Math.floor(h * .4) }) }, txt => onCamCode(txt), () => {});
   $$('video', $('#camReader')).forEach(v => { v.style.cssText += ';width:100%;height:100%;object-fit:cover'; });
 }
 async function stopCam(quiet) {
@@ -1528,7 +1544,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '25';
+const APP_VER = '26';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }

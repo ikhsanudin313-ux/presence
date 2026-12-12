@@ -65,3 +65,6 @@ Saat scan/presensi pendamping dilakukan setelah jam mulai sesi (di hari yang sam
 
 ## Pembaruan 25 — Terlambat tetap Hadir + catatan
 Presensi setelah jam mulai tetap berstatus Hadir, dengan catatan "Terlambat N menit" di kolom Keterangan (pengurus, scan maupun manual Hadir) dan kolom baru `Telat` di sheet Pendamping. Muncul di daftar presensi sesi dan cetak absensi.
+
+## Pembaruan 26 — Scan dengan kamera laptop
+Kamera dibuka dengan cadangan bertahap (kamera belakang → kamera apa pun); jalur pustaka cadangan (Chrome desktop/Windows tanpa BarcodeDetector) memilih kamera berdasarkan daftar perangkat. Pesan galat kamera lebih jelas.
