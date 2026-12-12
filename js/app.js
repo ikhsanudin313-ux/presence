@@ -1072,7 +1072,7 @@ function scanPopup(r) {
   d.innerHTML = '<div class="sc-pop-c">' + (p ? '<div class="sc-pop-ph">' + esc(initials(p.Nama)) + photo + '</div>' +
       '<div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-n">' + esc(p.Nama) + '</div><div class="sc-pop-d">' + esc(p.Dapukan || '') + (p.Kelompok ? ' · ' + esc(p.Kelompok) : '') + '</div>' + (ok && r.late ? '<div class="sc-pop-s" style="color:#b45309;font-weight:700"><i class="bi bi-alarm"></i> Terlambat ' + lateTxt(r.late) + '</div>' : '') + (dup && r.first ? '<div class="sc-pop-s">Tercatat pukul ' + esc(String(r.first).slice(11, 16)) + '</div>' : '')
     : '<div class="sc-pop-ph"><i class="bi bi-x-lg"></i></div><div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-d mono">' + esc(r.code || '') + '</div>') + '</div>';
-  if (ok && r.late && p) speak(p.Nama + ', terlambat ' + lateTxt(r.late));
+  speak(!p ? 'Kartu tidak dikenal' : ok ? p.Nama + (r.late ? ', terlambat ' + lateTxt(r.late) : (p._pd ? ', pendamping hadir' : ', hadir tepat waktu')) : dup ? p.Nama + ', sudah di scan' : 'Kartu tidak dikenal');
   d.onclick = () => d.remove(); document.body.appendChild(d);
   POP_T = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 250); }, ok ? 2200 : 3000);
 }
@@ -1083,9 +1083,19 @@ function lateMin(j) {
   return d > 0 ? d : 0;
 }
 const lateTxt = n => n >= 60 ? Math.floor(n / 60) + ' jam' + (n % 60 ? ' ' + (n % 60) + ' menit' : '') : n + ' menit';
+let VOICES = [];
+const loadVoices = () => { try { VOICES = speechSynthesis.getVoices() || []; } catch (e) { } };
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+/* Ucapan hasil scan. Memakai suara Indonesia bila ada; bila tidak, suara bawaan perangkat (agar tetap berbunyi). */
 function speak(t) {
   if (!ST.sc.sound || !('speechSynthesis' in window)) return;
-  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; u.rate = .95; speechSynthesis.cancel(); setTimeout(() => speechSynthesis.speak(u), 350); } catch (e) { /* suara tidak tersedia */ }
+  try {
+    if (!VOICES.length) loadVoices();
+    const u = new SpeechSynthesisUtterance(t), v = VOICES.filter(x => /^id([-_]|$)/i.test(x.lang))[0];
+    if (v) { u.voice = v; u.lang = v.lang; } u.rate = .95; u.volume = 1;
+    speechSynthesis.cancel(); speechSynthesis.resume();
+    setTimeout(() => speechSynthesis.speak(u), 250);
+  } catch (e) { /* suara tidak tersedia */ }
 }
 /* Bunyi umpan balik (WebAudio, tanpa berkas) */
 let AC = null;
@@ -1550,7 +1560,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '27';
+const APP_VER = '28';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }

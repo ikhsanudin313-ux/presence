@@ -71,3 +71,6 @@ Kamera dibuka dengan cadangan bertahap (kamera belakang → kamera apa pun); jal
 
 ## Pembaruan 27 — Pemindai kamera laptop (ZXing)
 Browser tanpa BarcodeDetector (Chrome Windows/Linux/Mac) kini memakai video yang sama seperti jalur HP, dengan pembaca barcode ZXing (dimuat malas dari CDN) menggantikan html5-qrcode.
+
+## Pembaruan 28 — Semua hasil scan bersuara
+Hadir tepat waktu / terlambat N menit / sudah di scan / kartu tidak dikenal (pengurus & pendamping) diucapkan. Memakai suara Indonesia bila ada; bila tidak, suara bawaan perangkat.
