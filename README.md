@@ -86,3 +86,9 @@ Terlambat = jam sekarang − jam mulai sesi (tanggal sesi tidak dipakai). Kartu 
 
 ## Pembaruan 32 — Absensi dibuka 1 jam sebelum acara
 Hadir (scan, pendamping, presensi manual Hadir) hanya diterima mulai 60 menit sebelum jam mulai sesi; sebelum itu muncul pesan "Absensi belum dibuka" + suara. Izin/Sakit/Alpa manual tetap bisa kapan saja. Dicek juga di server (Kode.gs, konstanta ABSEN_BUKA_MENIT).
+
+## Pembaruan 33 — Logo LDII sebagai logo aplikasi
+Ikon aplikasi (192/512/maskable/apple-touch), ikon tab, logo login, menu samping, dan logo bawaan kartu ID memakai logo LDII (icons/logo-256.png). Logo unggahan master di Pengaturan tetap diprioritaskan. Cache SW dinaikkan ke v4.
+
+## Pembaruan 34 — Logo diganti ke versi bersih (tanpa latar)
+Ikon & logo bawaan dibuat ulang dari LDII_logo-Photoroom.png.
