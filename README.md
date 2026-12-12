@@ -68,3 +68,6 @@ Presensi setelah jam mulai tetap berstatus Hadir, dengan catatan "Terlambat N me
 
 ## Pembaruan 26 — Scan dengan kamera laptop
 Kamera dibuka dengan cadangan bertahap (kamera belakang → kamera apa pun); jalur pustaka cadangan (Chrome desktop/Windows tanpa BarcodeDetector) memilih kamera berdasarkan daftar perangkat. Pesan galat kamera lebih jelas.
+
+## Pembaruan 27 — Pemindai kamera laptop (ZXing)
+Browser tanpa BarcodeDetector (Chrome Windows/Linux/Mac) kini memakai video yang sama seperti jalur HP, dengan pembaca barcode ZXing (dimuat malas dari CDN) menggantikan html5-qrcode.

@@ -1184,7 +1184,7 @@ async function startCam() {
   msg.classList.remove('hide'); msg.innerHTML = '<span class="spin"></span><div style="margin-top:.5rem">Membuka kamera…</div>';
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('Browser tidak mendukung kamera atau halaman bukan HTTPS.'), { name: 'SecurityError' });
-    if (await nativeSupported()) await startNativeCam(); else await startLibCam();
+    await startNativeCam();
     ST.sc.camOn = true; vf.classList.add('run'); msg.classList.add('hide');
   } catch (e) {
     await stopCam(true); msg.classList.remove('hide'); ST.sc.camOn = false;
@@ -1208,27 +1208,33 @@ async function startNativeCam() {
   v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000';
   holder.appendChild(v); v.srcObject = stream; ST.sc.stream = stream;
   try { await v.play(); } catch (e) { stream.getTracks().forEach(t => t.stop()); ST.sc.stream = null; throw e; }
-  const det = new window.BarcodeDetector({ formats: ['code_128', 'qr_code'] }); const token = ST.sc.loop = {};
+  const native = await nativeSupported(), det = native ? new window.BarcodeDetector({ formats: ['code_128', 'qr_code'] }) : await zxDetector(), token = ST.sc.loop = {}, gap = native ? 140 : 200;
   const tick = async () => {
     if (ST.sc.loop !== token) return;
     try { if (v.readyState >= 2 && v.videoWidth) { const r = await det.detect(v); if (r && r.length && ST.sc.loop === token) onCamCode(String(r[0].rawValue || '').trim()); } } catch (e) { /* frame gagal, lanjut */ }
-    if (ST.sc.loop === token) setTimeout(tick, 140);
+    if (ST.sc.loop === token) setTimeout(tick, gap);
   };
   tick();
   setTimeout(() => { if (ST.sc.loop === token && !v.videoWidth) { const m = $('#scVfMsg'); if (m) { m.classList.remove('hide'); m.innerHTML = '<i class="bi bi-camera-video-off"></i><div class="help" style="color:#94A3B8">Kamera aktif tetapi gambar kosong. Tutup aplikasi kamera lain lalu coba lagi.</div><button class="btn btn-pri btn-sm" data-act="scanStart" style="margin-top:.5rem">Coba Lagi</button>'; } } }, 2500);
 }
-async function startLibCam() {
-  await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');
-  $('#camReader').innerHTML = '';
-  ST.sc.cam = ST.sc.cam || new Html5Qrcode('camReader', { formatsToSupport: [Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.QR_CODE], verbose: false });
-  let cam = { facingMode: 'environment' };
-  try {
-    const t = await getStream(); t.getTracks().forEach(x => x.stop());   // memastikan izin diberikan & ada kamera
-    const list = await Html5Qrcode.getCameras();
-    if (list && list.length) { const back = list.filter(c => /back|rear|environment|belakang/i.test(c.label || ''))[0]; cam = (back || list[0]).id; }
-  } catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'NotFoundError' || e.name === 'NotReadableError')) throw e; }
-  await ST.sc.cam.start(cam, { fps: 12, qrbox: (w, h) => ({ width: Math.floor(w * .85), height: Math.floor(h * .4) }) }, txt => onCamCode(txt), () => {});
-  $$('video', $('#camReader')).forEach(v => { v.style.cssText += ';width:100%;height:100%;object-fit:cover'; });
+/* Pemindai cadangan untuk browser tanpa BarcodeDetector (Chrome Windows/Linux/Mac): ZXing, dimuat malas. */
+async function zxDetector() {
+  try { await loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'); }
+  catch (e) { throw new Error('Pemindai kamera gagal dimuat. Periksa koneksi internet lalu coba lagi.'); }
+  const Z = window.ZXing; if (!Z) throw new Error('Pemindai kamera gagal dimuat. Muat ulang halaman.');
+  const hints = new Map(); hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.QR_CODE]); hints.set(Z.DecodeHintType.TRY_HARDER, true);
+  const rd = new Z.MultiFormatReader(); rd.setHints(hints);
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const dec = () => { try { return rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText(); } catch (e) { return ''; } };
+  return {
+    detect: async v => {
+      const w = v.videoWidth, h = v.videoHeight; if (!w) return [];
+      const sc = Math.min(1, 1280 / w); cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+      cx.drawImage(v, 0, 0, cv.width, cv.height);
+      const t = dec();
+      return t ? [{ rawValue: t }] : [];
+    }
+  };
 }
 async function stopCam(quiet) {
   const c = ST.sc.cam; ST.sc.camOn = false; ST.sc.loop = null;
@@ -1544,7 +1550,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '26';
+const APP_VER = '27';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
