@@ -59,3 +59,9 @@ Panduan lengkap: lihat `PANDUAN-INSTALASI.md`.
 
 ## Pembaruan 23 — Materi, pengajar & durasi per baris
 Form jadwal: tiap baris berisi Materi, Pengajar, Durasi (menit); tombol "Tambah Materi"; total durasi dibandingkan waktu sesi (merah bila melebihi). Backend: kolom baru `Durasi` di sheet Jadwal.
+
+## Pembaruan 24 — Suara & penanda terlambat
+Saat scan/presensi pendamping dilakukan setelah jam mulai sesi (di hari yang sama), aplikasi mengucapkan "<Nama>, terlambat N menit" (suara bahasa Indonesia bawaan HP), dan menampilkan "Terlambat N menit" di popup serta panel hasil. Mengikuti tombol suara di halaman Scan.
+
+## Pembaruan 25 — Terlambat tetap Hadir + catatan
+Presensi setelah jam mulai tetap berstatus Hadir, dengan catatan "Terlambat N menit" di kolom Keterangan (pengurus, scan maupun manual Hadir) dan kolom baru `Telat` di sheet Pendamping. Muncul di daftar presensi sesi dan cetak absensi.

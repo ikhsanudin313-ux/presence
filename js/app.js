@@ -835,9 +835,9 @@ function pdpCardsForm() {
     });
 }
 function pdpRecord(j, code, d) {
-  const rec = { ID: 'tmp' + uid(), JadwalID: j.ID, Kode: code, Waktu: nowStr(), Nama: d.nama, Kelompok: d.kelompok || '', Desa: d.desa || '', Dapukan: d.dapukan || '', Oleh: ST.user.username, _pending: true };
-  const payload = { jadwalId: j.ID, kode: code, nama: rec.Nama, kelompok: rec.Kelompok, desa: rec.Desa, dapukan: rec.Dapukan };
-  ST.D.push(rec); beep('ok'); ST.sc.last = { type: 'ok', p: { Nama: rec.Nama, Dapukan: rec.Dapukan, Kelompok: rec.Kelompok || rec.Desa, Kode: code, _pd: true, FotoID: ((ST.PC.find(x => x.Kode === code) || {}).FotoID) || '' }, time: nowStr().slice(11, 19) }; if (ST.page === 'scan') renderScanResult();
+  const rec = { ID: 'tmp' + uid(), JadwalID: j.ID, Kode: code, Waktu: nowStr(), Nama: d.nama, Kelompok: d.kelompok || '', Desa: d.desa || '', Dapukan: d.dapukan || '', Oleh: ST.user.username, Telat: lateMin(j) || '', _pending: true };
+  const payload = { jadwalId: j.ID, kode: code, nama: rec.Nama, kelompok: rec.Kelompok, desa: rec.Desa, dapukan: rec.Dapukan, telat: lateMin(j) };
+  ST.D.push(rec); beep('ok'); ST.sc.last = { type: 'ok', late: lateMin(j), p: { Nama: rec.Nama, Dapukan: rec.Dapukan, Kelompok: rec.Kelompok || rec.Desa, Kode: code, _pd: true, FotoID: ((ST.PC.find(x => x.Kode === code) || {}).FotoID) || '' }, time: nowStr().slice(11, 19) }; if (ST.page === 'scan') renderScanResult();
   toast('Pendamping hadir: ' + rec.Nama); persistSoon(); if (ST.page === 'scan') rScanLive();
   if (j.Status === 'Terjadwal') setStatusJadwal(j.ID, 'Berlangsung', true);
   call('pendamping.add', payload)
@@ -978,7 +978,7 @@ function viewPresensi(id) {
   ST.act.forEach(p => { const k = ST.kMap[id + '|' + p.ID]; g[k ? k.Status : 'Alpa'].push({ p, k }); });
   openModal('<div class="modal-h"><h3>Presensi Sesi ' + ST.noOf[id] + '</h3><button class="btn btn-ghost btn-ic btn-sm" data-act="modalClose" aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div><div class="modal-b"><p class="ink2" style="margin-bottom:1rem"><b>' + esc(j.Tema) + '</b><br>' + fmtTgl(j.Tanggal) + '</p>' +
     Object.keys(g).map(k => '<div style="margin-bottom:1rem"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">' + chipHTML(k) + '<span class="mono mute">' + g[k].length + ' orang</span></div>' +
-      (g[k].length ? '<div style="display:flex;flex-wrap:wrap;gap:.375rem">' + g[k].map(x => '<span class="pill-btn" title="' + esc(x.k && x.k.Keterangan || '') + '">' + esc(x.p.Nama) + '</span>').join('') + '</div>' : '<div class="help">—</div>') + '</div>').join('') + '</div>');
+      (g[k].length ? '<div style="display:flex;flex-wrap:wrap;gap:.375rem">' + g[k].map(x => '<span class="pill-btn" title="' + esc(x.k && x.k.Keterangan || '') + '">' + esc(x.p.Nama) + (k === 'Hadir' && x.k && /^Terlambat/.test(x.k.Keterangan || '') ? ' <small style="color:#b45309">· ' + esc(x.k.Keterangan.split(' · ')[0].replace('Terlambat ', 'telat ')) + '</small>' : '') + '</span>').join('') + '</div>' : '<div class="help">—</div>') + '</div>').join('') + '</div>');
 }
 
 /* ============================================================
@@ -1057,7 +1057,7 @@ function renderScanResult() {
   if (!r._pop) { r._pop = 1; scanPopup(r); }
   const title = { ok: (p && p._pd ? 'PENDAMPING HADIR' : 'SCAN PRESENSI BERHASIL'), dup: (p && p._pd ? 'PENDAMPING SUDAH TERCATAT' : 'SUDAH TERCATAT HADIR'), bad: 'KARTU TIDAK TERDAFTAR / RUSAK' }[r.type], ic = { ok: 'bi-check-circle-fill', dup: 'bi-exclamation-triangle-fill', bad: 'bi-x-octagon-fill' }[r.type];
   el.innerHTML = '<div class="res-h"><i class="bi ' + ic + '"></i> ' + title + '<span class="mono" style="margin-left:auto;font-weight:500">' + esc(r.time) + '</span></div>' +
-    (p ? '<div class="res-b">' + avatarHTML(p, 'big-av') + '<div style="min-width:0"><div class="mono mute">' + esc(p.Kode) + '</div><b style="font-size:1.0625rem;line-height:1.4rem;display:block">' + esc(p.Nama) + '</b><span class="ink2" style="font-size:.8125rem">' + esc(p.Dapukan) + ' · Kelompok ' + esc(p.Kelompok) + '</span></div></div>' + (r.type === 'dup' && r.first ? '<div class="help" style="margin-top:.5rem">Tercatat pertama pukul <b class="mono">' + esc(String(r.first).slice(11, 19)) + '</b>. Scan ganda ditolak.</div>' : '') :
+    (p ? '<div class="res-b">' + avatarHTML(p, 'big-av') + '<div style="min-width:0"><div class="mono mute">' + esc(p.Kode) + '</div><b style="font-size:1.0625rem;line-height:1.4rem;display:block">' + esc(p.Nama) + '</b><span class="ink2" style="font-size:.8125rem">' + esc(p.Dapukan) + ' · Kelompok ' + esc(p.Kelompok) + '</span></div></div>' + (r.type === 'ok' && r.late ? '<div class="help" style="margin-top:.5rem;color:#b45309;font-weight:700"><i class="bi bi-alarm"></i> Terlambat ' + lateTxt(r.late) + '</div>' : '') + (r.type === 'dup' && r.first ? '<div class="help" style="margin-top:.5rem">Tercatat pertama pukul <b class="mono">' + esc(String(r.first).slice(11, 19)) + '</b>. Scan ganda ditolak.</div>' : '') :
       '<div style="margin-top:.5rem"><div class="mono" style="color:var(--rose-d);font-weight:600;word-break:break-all">' + esc(r.code) + '</div><div class="help" style="margin-top:.25rem">' + esc(r.msg || 'Kode tidak cocok dengan data pengurus aktif. Bersihkan kartu atau gunakan presensi manual.') + '</div></div>');
 }
 /* Popup hasil scan: foto besar, nama, dapukan. Tidak mengambil fokus, hilang otomatis, ketuk untuk menutup. */
@@ -1070,10 +1070,22 @@ function scanPopup(r) {
   const photo = p && p.FotoID ? '<img alt="" src="https://lh3.googleusercontent.com/d/' + esc(p.FotoID) + '=w480">' : '';
   const d = document.createElement('div'); d.id = 'scPop'; d.className = 'sc-pop ' + r.type; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
   d.innerHTML = '<div class="sc-pop-c">' + (p ? '<div class="sc-pop-ph">' + esc(initials(p.Nama)) + photo + '</div>' +
-      '<div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-n">' + esc(p.Nama) + '</div><div class="sc-pop-d">' + esc(p.Dapukan || '') + (p.Kelompok ? ' · ' + esc(p.Kelompok) : '') + '</div>' + (dup && r.first ? '<div class="sc-pop-s">Tercatat pukul ' + esc(String(r.first).slice(11, 16)) + '</div>' : '')
+      '<div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-n">' + esc(p.Nama) + '</div><div class="sc-pop-d">' + esc(p.Dapukan || '') + (p.Kelompok ? ' · ' + esc(p.Kelompok) : '') + '</div>' + (ok && r.late ? '<div class="sc-pop-s" style="color:#b45309;font-weight:700"><i class="bi bi-alarm"></i> Terlambat ' + lateTxt(r.late) + '</div>' : '') + (dup && r.first ? '<div class="sc-pop-s">Tercatat pukul ' + esc(String(r.first).slice(11, 16)) + '</div>' : '')
     : '<div class="sc-pop-ph"><i class="bi bi-x-lg"></i></div><div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-d mono">' + esc(r.code || '') + '</div>') + '</div>';
+  if (ok && r.late && p) speak(p.Nama + ', terlambat ' + lateTxt(r.late));
   d.onclick = () => d.remove(); document.body.appendChild(d);
   POP_T = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 250); }, ok ? 2200 : 3000);
+}
+/* Keterlambatan: menit sejak jam mulai sesi (hanya bila discan di hari yang sama) */
+function lateMin(j) {
+  if (!j || !j.Tanggal || !/^\d{2}:\d{2}$/.test(j.Mulai || '') || j.Tanggal !== todayStr()) return 0;
+  const n = nowStr().slice(11, 16), m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), d = m(n) - m(j.Mulai);
+  return d > 0 ? d : 0;
+}
+const lateTxt = n => n >= 60 ? Math.floor(n / 60) + ' jam' + (n % 60 ? ' ' + (n % 60) + ' menit' : '') : n + ' menit';
+function speak(t) {
+  if (!ST.sc.sound || !('speechSynthesis' in window)) return;
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; u.rate = .95; speechSynthesis.cancel(); setTimeout(() => speechSynthesis.speak(u), 350); } catch (e) { /* suara tidak tersedia */ }
 }
 /* Bunyi umpan balik (WebAudio, tanpa berkas) */
 let AC = null;
@@ -1106,11 +1118,11 @@ function doScan(raw, metode) {
   const key = j.ID + '|' + p.ID, ex = ST.kMap[key];
   if (ex && ex.Status === 'Hadir') { ST.sc.last = { type: 'dup', p, time, first: ex.Waktu }; beep('dup'); renderScanResult(); return; }
   const prev = ex ? Object.assign({}, ex) : null;
-  const rec = { ID: 'tmp' + uid(), JadwalID: j.ID, PengurusID: p.ID, Status: 'Hadir', Metode: metode, Keterangan: '', Waktu: nowStr(), Oleh: ST.user.username, _pending: true };
+  const late = lateMin(j), rec = { ID: 'tmp' + uid(), JadwalID: j.ID, PengurusID: p.ID, Status: 'Hadir', Metode: metode, Keterangan: late ? 'Terlambat ' + late + ' menit' : '', Waktu: nowStr(), Oleh: ST.user.username, _pending: true };
   if (ex) { Object.assign(ex, rec, { ID: ex.ID }); } else { ST.K.push(rec); }
-  index(); ST.sc.last = { type: 'ok', p, time }; beep('ok'); renderScanResult(); rScanLive();
+  index(); ST.sc.last = { type: 'ok', p, time, late }; beep('ok'); renderScanResult(); rScanLive();
   if (j.Status === 'Terjadwal') setStatusJadwal(j.ID, 'Berlangsung', true);
-  const payload = { jadwalId: j.ID, kode: code, metode };
+  const payload = { jadwalId: j.ID, kode: code, metode, telat: late };
   call('absen.scan', payload).then(r => { delete (ST.kMap[key] || {})._pending; applyServerRec(r); index(); if (ST.page === 'scan') rScanLive(); })
     .catch(e => {
       if (e.net) { enqueue('absen.scan', payload); return; }       // offline: tetap optimistik, kirim nanti
@@ -1130,10 +1142,10 @@ function manualSubmit(ev) {
   if (status === 'Izin' && ket.length < 3) { err.textContent = 'Izin wajib disertai alasan. Tulis alasan di bawah, lalu tekan Simpan Izin.'; $('#mnIzinBtn').classList.remove('hide'); $('#mnK').focus(); return; }
   $('#mnIzinBtn').classList.add('hide');
   const key = j.ID + '|' + p.ID, ex = ST.kMap[key], prev = ex ? Object.assign({}, ex) : null;
-  const rec = { ID: 'tmp' + uid(), JadwalID: j.ID, PengurusID: p.ID, Status: status, Metode: 'Manual', Keterangan: ket, Waktu: nowStr(), Oleh: ST.user.username, _pending: true };
+  const late = status === 'Hadir' ? lateMin(j) : 0, rec = { ID: 'tmp' + uid(), JadwalID: j.ID, PengurusID: p.ID, Status: status, Metode: 'Manual', Keterangan: late ? 'Terlambat ' + late + ' menit' + (ket ? ' · ' + ket : '') : ket, Waktu: nowStr(), Oleh: ST.user.username, _pending: true };
   if (ex) Object.assign(ex, rec, { ID: ex.ID }); else ST.K.push(rec);
   ST.sc.mnSel = null; $('#mnP').value = ''; $('#mnK').value = ''; index(); rScanLive(); toast(p.Nama + ' → ' + status);
-  const payload = { jadwalId: j.ID, items: [{ pengurusId: p.ID, status, keterangan: ket }] };
+  const payload = { jadwalId: j.ID, items: [{ pengurusId: p.ID, status, keterangan: ket, telat: late }] };
   call('absen.manual', payload).then(r => { delete (ST.kMap[key] || {})._pending; applyServerRec(r); index(); if (ST.page === 'scan') rScanLive(); })
     .catch(e => {
       if (e.net) { enqueue('absen.manual', payload); return; }
@@ -1516,7 +1528,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '23';
+const APP_VER = '25';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
