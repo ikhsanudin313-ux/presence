@@ -425,3 +425,25 @@ table.t{width:100%;border-collapse:collapse;min-width:640px}
 .mhead,.mrow{display:grid;grid-template-columns:1.4fr 1fr 5rem 2.25rem;gap:.375rem;align-items:center}
 .mhead{font-size:.75rem;color:var(--muted,#6b7280);margin-bottom:.25rem}.mrow{margin-bottom:.375rem}.mrow .input{min-width:0}
 @media(max-width:560px){.mhead{display:none}.mrow{grid-template-columns:1fr 5rem 2.25rem;padding:.5rem;border:1px solid var(--line,#e5e7eb);border-radius:.625rem}.mrow .mm{grid-column:1/-1}}
+
+/* ID card lanskap 344×216 px (86×54 mm) */
+.ori-t{display:flex;gap:.25rem;justify-content:center;margin:.25rem 0 .75rem}
+.ori-t button{border:1px solid var(--line,#e5e7eb);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:.25rem .75rem;font:inherit;font-size:.8125rem;cursor:pointer}
+.ori-t button.on{background:#065F46;border-color:#065F46;color:#fff;font-weight:700}
+.idc.ls{width:344px;height:216px;border-radius:12px}
+.ls-bar{position:absolute;left:0;right:0;top:0;height:46px;background:linear-gradient(160deg,#166534,#14532D 55%,#064E3B);display:flex;align-items:center;gap:8px;padding:0 12px;z-index:1}
+.ls-bar .idc-org{margin:0;text-align:left;font-size:10px}.ls-bar .idc-sl{text-align:left;margin-top:2px}
+.ls-ph{position:absolute;left:0;top:46px;bottom:5px;width:124px;display:flex;align-items:center;justify-content:center}
+.ls-ph .idc-hx{margin-top:0}
+.ls-r{position:absolute;left:132px;right:12px;top:54px;bottom:11px;display:flex;flex-direction:column;z-index:1}
+.idc.ls .idc-n{margin-top:0;text-align:left}.idc.ls .idc-d{text-align:left;max-width:100%}
+.idc.ls .idc-i{padding:0;margin-top:6px}.idc.ls .idc-i.pd{margin-top:10px;gap:9px 4px}
+.idc.ls .idc-b{margin-top:auto;padding-bottom:0;text-align:left}.idc.ls .idc-b svg{width:100%;height:24px;margin:0}
+.lsb{position:absolute;left:0;right:0;top:52px;bottom:8px;padding:0 14px;z-index:1;display:flex;flex-direction:column;align-items:center}
+.lsb .idb-l{margin-top:5px;padding:0 4px}.lsb .idb-l li{margin-bottom:3px}
+.lsb .idb-f{margin-top:auto;font-size:6.6px;text-align:center;color:#334155;border-top:1px dashed #CBD5E1;padding-top:4px;width:100%}.lsb .idb-f b{color:#B45309;display:inline;font-size:inherit}
+@media print{
+  .pcards.ls{grid-template-columns:repeat(3,86mm);grid-auto-rows:54mm}
+  .pcards.ls .idc{width:344px;height:216px;border-radius:12px}
+  .pcards.ls .pcell{width:86mm;height:54mm}
+}

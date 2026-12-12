@@ -444,8 +444,30 @@ function fitPf(img) {                                                       // b
 }
 window.fitPf = fitPf;
 const SILH = '<svg viewBox="0 0 64 86" width="64" height="86" aria-hidden="true"><rect width="64" height="86" fill="#E2EAE6"/><circle cx="32" cy="32" r="14" fill="#94A9A0"/><path d="M6 86c2-22 14-30 26-30s24 8 26 30z" fill="#94A9A0"/></svg>';
+/* Orientasi kartu: potret (54×86 mm) atau lanskap (86×54 mm); disimpan per perangkat */
+const oriLS = () => { try { return localStorage.getItem('np_ori') === 'ls'; } catch (e) { return false; } };
+const oriToggle = () => '<div class="ori-t" role="group" aria-label="Orientasi kartu"><button type="button" data-act="setOri" data-v="pt" class="' + (oriLS() ? '' : 'on') + '"><i class="bi bi-phone"></i> Potret</button><button type="button" data-act="setOri" data-v="ls" class="' + (oriLS() ? 'on' : '') + '"><i class="bi bi-phone-landscape"></i> Lanskap</button></div>';
+function sheetHTML(items, mk) {
+  const n = oriLS() ? 9 : 10, c = oriLS() ? ' ls' : '', h = []; 
+  for (let i = 0; i < items.length; i += n) h.push('<div class="pcards' + c + '">' + items.slice(i, i + n).map(x => '<div class="pcell">' + mk(x) + '</div>').join('') + '</div>');
+  return h.join('');
+}
+const MOON_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 3.2a9 9 0 1 0 5.3 13.9A7.5 7.5 0 0 1 15.5 3.2z" fill="#FBBF24"/><path d="M18.6 4.6l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z" fill="#FBBF24"/></svg>';
+function cardHTMLLS(p, cfg) {
+  const pdp = !!p._pdp, hasImg = !!p.FotoID, named = pdp && !!p.Nama;
+  const logoSrc = cfg.LogoData || (cfg.LogoID ? 'https://lh3.googleusercontent.com/d/' + esc(cfg.LogoID) + '=w160' : '');
+  const title = pdp ? (named ? 'ID CARD ' + pdpTitle(p) : 'ID CARD PENDAMPING') : 'ID CARD PENGURUS ' + tingkatOf(p).toUpperCase();
+  const photo = hasImg ? '<img alt="" style="visibility:hidden" onload="fitPf(this)" src="https://lh3.googleusercontent.com/d/' + esc(p.FotoID) + '=w480">' : pdp ? SILH : '<div class="phd">' + esc(initials(p.Nama)) + '</div>';
+  const rows = pdp ? pdpRows(p) : [['TTL', ttlText(p)], ['Kelompok', p.Kelompok]].concat(p.Desa ? [['Desa', p.Desa]] : [], [['Alamat', p.Alamat || '—']]);
+  return '<div class="idc ls"><div class="ls-bar"><div class="idc-logo ' + (logoSrc ? 'has' : '') + '">' + (logoSrc ? '<img alt="" src="' + logoSrc + '">' : MOON_SVG) + '</div><div style="min-width:0"><div class="idc-org">' + esc(cfgOrg(cfg)).toUpperCase() + '</div><div class="idc-sl">' + title + '</div></div></div>' +
+    '<div class="ls-ph"><div class="idc-hx"><div class="pf"><div class="pi">' + photo + '</div></div></div></div>' +
+    '<div class="ls-r"><div class="idc-n">' + (pdp && !named ? pdpTitle(p) : esc(p.Nama)) + '</div>' + (pdp && !named ? '' : '<div class="idc-d">' + esc(p.Dapukan) + '</div>') +
+    '<div class="idc-i' + (pdp && !named ? ' pd' : '') + '">' + rows.map(r => '<span class="l">' + r[0] + '</span><span>:</span><b' + (pdp && !r[1] ? ' class="ln"' : '') + '>' + esc(r[1]) + '</b>').join('') + '</div>' +
+    '<div class="idc-b"><svg class="bc" data-code="' + esc(p.Kode) + '"></svg><div>' + esc(p.Kode) + '</div></div></div></div>';
+}
 function cardHTML(p, cfg) {
   cfg = cfg || ST.config;
+  if (oriLS()) return cardHTMLLS(p, cfg);
   const pdp = !!p._pdp, hasImg = !!p.FotoID;
   const ttl = ttlText(p);
   const moon = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 3.2a9 9 0 1 0 5.3 13.9A7.5 7.5 0 0 1 15.5 3.2z" fill="#FBBF24"/><path d="M18.6 4.6l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z" fill="#FBBF24"/></svg>';
@@ -478,8 +500,61 @@ function wrapText(ctx, text, maxW, maxLines) {
   if (lines.length > maxLines) { lines.length = maxLines; let l = lines[maxLines - 1]; while (l.length > 1 && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1); lines[maxLines - 1] = l + '…'; }
   return lines;
 }
+const FFC = '"Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif';
+async function loadCardFonts() { try { await Promise.all(['800 9px', '700 8px', '600 7px'].map(f => document.fonts.load(f + ' "Plus Jakarta Sans"')).concat([document.fonts.load('600 7px "JetBrains Mono"')])); } catch (e) { } }
+/* Bilah hijau atas + garis emas bawah untuk kartu lanskap (344×216) */
+function drawLSFrame(x, W, H, logo, cfg, sub) {
+  x.save(); x.beginPath(); x.roundRect(0, 0, W, H, 12); x.clip();
+  let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#EEF3F0'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  g = x.createLinearGradient(0, 0, W, 46); g.addColorStop(0, '#166534'); g.addColorStop(.55, '#14532D'); g.addColorStop(1, '#064E3B'); x.fillStyle = g; x.fillRect(0, 0, W, 46);
+  x.fillStyle = 'rgba(255,255,255,.08)'; for (let yy = 8; yy < 46; yy += 20) for (let xx = 4; xx < W; xx += 20) { x.beginPath(); x.arc(xx, yy, 1.2, 0, 7); x.fill(); }
+  g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#B45309'); g.addColorStop(.5, '#F59E0B'); g.addColorStop(1, '#B45309'); x.fillStyle = g; x.fillRect(0, H - 5, W, 5);
+  x.restore();
+  x.strokeStyle = '#E2E8F0'; x.lineWidth = .5; x.beginPath(); x.roundRect(.25, .25, W - .5, H - .5, 12); x.stroke();
+  x.beginPath(); x.arc(26, 23, 14, 0, 7); x.fillStyle = logo ? '#fff' : 'rgba(0,0,0,.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#F59E0B'; x.stroke();
+  if (logo) { x.save(); x.beginPath(); x.arc(26, 23, 13, 0, 7); x.clip(); const sc = Math.min(26 / logo.width, 26 / logo.height); x.drawImage(logo, 26 - logo.width * sc / 2, 23 - logo.height * sc / 2, logo.width * sc, logo.height * sc); x.restore(); }
+  else { x.fillStyle = '#FBBF24'; x.beginPath(); x.arc(25, 23, 6.5, 0, 7); x.fill(); x.fillStyle = '#14532D'; x.beginPath(); x.arc(28, 21, 5.6, 0, 7); x.fill(); }
+  let org = cfgOrg(cfg).toUpperCase(); x.font = '800 10px ' + FFC; while (org.length > 3 && x.measureText(org).width > W - 54 - 12) org = org.slice(0, -1);
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#FBBF24'; x.font = '800 10px ' + FFC; x.fillText(org, 50, 17);
+  x.fillStyle = '#FFFFFF'; x.font = '600 6.5px ' + FFC; x.fillText(sub, 50, 31);
+}
+async function drawCardCanvasLS(p, cfg) {
+  const S = 6, W = 344, H = 216, pdp = !!p._pdp, named = pdp && !!p.Nama, FF = FFC;
+  await loadCardFonts();
+  const [photo, logo] = await Promise.all([
+    p.FotoID ? imgFromId(p.FotoID).catch(() => null) : null,
+    cfg.LogoData ? imgFromSrc(cfg.LogoData).catch(() => null) : (cfg.LogoID ? imgFromId(cfg.LogoID).catch(() => null) : null)
+  ]);
+  const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; const x = cv.getContext('2d'); x.scale(S, S);
+  drawLSFrame(x, W, H, logo, cfg, pdp ? (named ? 'ID CARD ' + pdpTitle(p) : 'ID CARD PENDAMPING') : 'ID CARD PENGURUS ' + tingkatOf(p).toUpperCase());
+  let iw = 64, ih = 86; if (photo) { const sc = Math.min(PF_MAXW / photo.width, PF_MAXH / photo.height); iw = Math.round(photo.width * sc); ih = Math.round(photo.height * sc); }
+  const fw = iw + 2 * (PF_RING + PF_PAD), fh = ih + 2 * (PF_RING + PF_PAD), fx = 62 - fw / 2, fy = 128.5 - fh / 2;
+  let g = x.createLinearGradient(fx, fy, fx + fw, fy + fh); g.addColorStop(0, '#F59E0B'); g.addColorStop(.5, '#FBBF24'); g.addColorStop(1, '#D97706'); x.fillStyle = g; chamfer(x, fx, fy, fw, fh, PF_CUT); x.fill();
+  x.fillStyle = '#fff'; chamfer(x, fx + PF_RING, fy + PF_RING, fw - 2 * PF_RING, fh - 2 * PF_RING, PF_CUT - PF_RING * .586); x.fill();
+  const ix = fx + PF_RING + PF_PAD, iy = fy + PF_RING + PF_PAD;
+  if (photo) x.drawImage(photo, ix, iy, iw, ih);
+  else if (pdp) { x.fillStyle = '#E2EAE6'; x.fillRect(ix, iy, iw, ih); x.fillStyle = '#94A9A0'; x.beginPath(); x.arc(ix + iw / 2, iy + 32, 14, 0, 7); x.fill(); x.beginPath(); x.moveTo(ix + 6, iy + ih); x.bezierCurveTo(ix + 8, iy + 64, ix + 20, iy + 56, ix + iw / 2, iy + 56); x.bezierCurveTo(ix + iw - 20, iy + 56, ix + iw - 8, iy + 64, ix + iw - 6, iy + ih); x.closePath(); x.fill(); }
+  else { x.fillStyle = '#065F46'; x.fillRect(ix, iy, iw, ih); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 26px ' + FF; x.fillStyle = '#fff'; x.fillText(initials(p.Nama), ix + iw / 2, iy + ih / 2); }
+  const X0 = 132, RW = 200, nm = pdp && !named ? pdpTitle(p) : String(p.Nama || '').toUpperCase(); x.font = '800 12px ' + FF;
+  const nl = wrapText(x, nm, RW, 2); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#B45309';
+  nl.forEach((l, i) => x.fillText(l, X0, 61 + i * 13.8));
+  let dy = 61 + (nl.length - 1) * 13.8 + 12;
+  if (!pdp || named) { x.font = '700 8px ' + FF; let dp = String(p.Dapukan || ''); while (dp.length > 3 && x.measureText(dp).width > RW) dp = dp.slice(0, -1); x.fillStyle = '#0F172A'; x.fillText(dp, X0, dy); }
+  const rows = pdp ? pdpRows(p) : [['TTL', ttlText(p)], ['Kelompok', p.Kelompok || '']].concat(p.Desa ? [['Desa', p.Desa]] : [], [['Alamat', p.Alamat || '—']]);
+  const big = pdp && !named, fnt = (big ? '600 8px ' : '600 7.3px ') + FF; x.font = fnt;
+  const lw = Math.max.apply(null, rows.map(r => x.measureText(r[0]).width)), vx = X0 + lw + 9; let ry = big ? 84 : dy + 9;
+  rows.forEach(r => {
+    x.textAlign = 'left'; x.textBaseline = 'top'; x.font = fnt; x.fillStyle = '#334155'; x.fillText(r[0], X0, ry); x.fillText(':', X0 + lw + 4, ry);
+    if (big && !r[1]) { x.strokeStyle = '#94A3B8'; x.setLineDash([1, 1.6]); x.lineWidth = .6; x.beginPath(); x.moveTo(vx, ry + 9.5); x.lineTo(X0 + RW, ry + 9.5); x.stroke(); x.setLineDash([]); ry += 19; }
+    else { x.fillStyle = '#0F172A'; const ls = wrapText(x, r[1], X0 + RW - vx, 2); ls.forEach((l, i) => x.fillText(l, vx, ry + i * 9.86)); ry += big ? 19 : ls.length * 9.86 + 2; }
+  });
+  const bc = code128(String(p.Kode)), k = RW / bc.w, by = 168; x.fillStyle = '#000';
+  const re = /M(\d+) 0h(\d+)/g; let m; while ((m = re.exec(bc.d))) x.fillRect(X0 + (+m[1]) * k, by, (+m[2]) * k, 24);
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '600 6.5px "JetBrains Mono", ui-monospace, Consolas, monospace'; x.fillStyle = '#0F172A'; x.fillText(String(p.Kode), X0, 200);
+  return cv;
+}
 async function drawCardCanvas(p, cfg) {
-  cfg = cfg || ST.config; const S = 6, W = 216, H = 344, pdp = !!p._pdp, FF = '"Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif';
+  cfg = cfg || ST.config; if (oriLS()) return drawCardCanvasLS(p, cfg); const S = 6, W = 216, H = 344, pdp = !!p._pdp, FF = '"Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif';
   try { await Promise.all(['800 9px', '700 8px', '600 7px'].map(f => document.fonts.load(f + ' "Plus Jakarta Sans"')).concat([document.fonts.load('600 7px "JetBrains Mono"')])); } catch (e) { }
   const [photo, logo] = await Promise.all([
     p.FotoID ? imgFromId(p.FotoID).catch(() => null) : null,
@@ -536,8 +611,31 @@ function saveCanvasJpg(cv, name) {
 
 /* ---------- Kartu BELAKANG (sama untuk semua orang) ---------- */
 const BACK_RULES = ['Kartu ini adalah identitas pengurus dan wajib dibawa setiap pengajian.', 'Tunjukkan kartu atau pindai barcode pada petugas untuk mencatat kehadiran.', 'Kartu bersifat pribadi, tidak boleh dipinjamkan atau digandakan.', 'Jaga kartu dari air, lipatan, dan goresan agar barcode tetap terbaca.', 'Jika kartu hilang atau rusak, segera lapor ke admin untuk dicetak ulang.'];
+function backHTMLLS(cfg) {
+  const logoSrc = cfg.LogoData || (cfg.LogoID ? 'https://lh3.googleusercontent.com/d/' + esc(cfg.LogoID) + '=w160' : '');
+  return '<div class="idc ls"><div class="ls-bar"><div class="idc-logo ' + (logoSrc ? 'has' : '') + '">' + (logoSrc ? '<img alt="" src="' + logoSrc + '">' : MOON_SVG) + '</div><div style="min-width:0"><div class="idc-org">' + esc(cfgOrg(cfg)).toUpperCase() + '</div><div class="idc-sl">KETENTUAN KARTU</div></div></div>' +
+    '<div class="lsb"><div class="idb-t" style="margin:0">KETENTUAN PENGGUNAAN</div><ol class="idb-l">' + BACK_RULES.map(r => '<li>' + esc(r) + '</li>').join('') + '</ol>' +
+    '<div class="idb-f"><b>Jika kartu ini ditemukan</b> mohon dikembalikan kepada pengurus ' + esc(cfgOrg(cfg)) + '. Terima kasih.</div></div></div>';
+}
+async function drawBackCanvasLS(cfg) {
+  const S = 6, W = 344, H = 216, FF = FFC; await loadCardFonts();
+  const logo = cfg.LogoData ? await imgFromSrc(cfg.LogoData).catch(() => null) : (cfg.LogoID ? await imgFromId(cfg.LogoID).catch(() => null) : null);
+  const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; const x = cv.getContext('2d'); x.scale(S, S);
+  drawLSFrame(x, W, H, logo, cfg, 'KETENTUAN KARTU');
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 8.5px ' + FF; x.fillStyle = '#14532D'; x.fillText('KETENTUAN PENGGUNAAN', W / 2, 59);
+  let y = 69;
+  BACK_RULES.forEach((r, i) => {
+    x.fillStyle = '#F59E0B'; x.beginPath(); x.arc(22.5, y + 5, 4.5, 0, 7); x.fill(); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 6px ' + FF; x.fillStyle = '#fff'; x.fillText(String(i + 1), 22.5, y + 5.3);
+    x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '500 7.2px ' + FF; x.fillStyle = '#1E293B';
+    const ls = wrapText(x, r, 296, 3); ls.forEach((l, k) => x.fillText(l, 33, y + k * 9.6)); y += ls.length * 9.6 + 4.6;
+  });
+  x.strokeStyle = '#CBD5E1'; x.setLineDash([2, 2]); x.lineWidth = .6; x.beginPath(); x.moveTo(14, 190); x.lineTo(330, 190); x.stroke(); x.setLineDash([]);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 6.6px ' + FF; x.fillStyle = '#334155';
+  wrapText(x, 'Jika kartu ini ditemukan mohon dikembalikan kepada pengurus ' + cfgOrg(cfg) + '. Terima kasih.', 316, 2).forEach((l, i) => x.fillText(l, W / 2, 197 + i * 8.6));
+  return cv;
+}
 function backHTML(cfg) {
-  cfg = cfg || ST.config;
+  cfg = cfg || ST.config; if (oriLS()) return backHTMLLS(cfg);
   const moon = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 3.2a9 9 0 1 0 5.3 13.9A7.5 7.5 0 0 1 15.5 3.2z" fill="#FBBF24"/><path d="M18.6 4.6l.7 1.6 1.7.2-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.2z" fill="#FBBF24"/></svg>';
   const logoSrc = cfg.LogoData || (cfg.LogoID ? 'https://lh3.googleusercontent.com/d/' + esc(cfg.LogoID) + '=w160' : '');
   return '<div class="idc"><div class="idc-top"></div><div class="idc-wave"></div><div class="idc-in">' +
@@ -546,7 +644,7 @@ function backHTML(cfg) {
     '<div class="idb-f"><b>Jika kartu ini ditemukan</b>mohon dikembalikan kepada pengurus ' + esc(cfgOrg(cfg)) + '. Terima kasih.</div></div></div>';
 }
 async function drawBackCanvas(cfg) {
-  cfg = cfg || ST.config; const S = 6, W = 216, H = 344, FF = '"Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif';
+  cfg = cfg || ST.config; if (oriLS()) return drawBackCanvasLS(cfg); const S = 6, W = 216, H = 344, FF = '"Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif';
   try { await Promise.all(['800 9px', '700 8px', '600 7px'].map(f => document.fonts.load(f + ' "Plus Jakarta Sans"'))); } catch (e) { }
   const logo = cfg.LogoData ? await imgFromSrc(cfg.LogoData).catch(() => null) : (cfg.LogoID ? await imgFromId(cfg.LogoID).catch(() => null) : null);
   const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; const x = cv.getContext('2d'); x.scale(S, S);
@@ -583,7 +681,7 @@ function backCardsForm() {
     '<div class="modal-f"><button type="button" class="btn btn-2" data-act="modalClose">Tutup</button><button type="button" class="btn btn-gold" id="bkJpg"><i class="bi bi-file-earmark-image"></i> Unduh JPG</button><button type="button" class="btn btn-pri" id="bkPrint"><i class="bi bi-printer"></i> Cetak</button></div>',
     box => {
       $('#bkPv', box).innerHTML = backHTML();
-      $('#bkPrint', box).onclick = () => { const n = Math.max(1, Math.min(10, +$('#bkN', box).value || 10)); closeModal(); doPrint('<div class="pcards">' + Array.from({ length: n }, () => '<div class="pcell">' + backHTML() + '</div>').join('') + '</div>'); };
+      $('#bkPrint', box).onclick = () => { const mx = oriLS() ? 9 : 10, n = Math.max(1, Math.min(mx, +$('#bkN', box).value || mx)); closeModal(); doPrint(sheetHTML(Array.from({ length: n }, () => 0), () => backHTML())); };
       $('#bkJpg', box).onclick = async () => { try { toast('Menyiapkan JPG…'); await saveCanvasJpg(await drawBackCanvas(), 'IDCard_Belakang.jpg'); } catch (e) { toast('Gagal membuat JPG: ' + e.message, 'err'); } };
     });
 }
@@ -616,7 +714,7 @@ function drawBarcodes(root) {
 function rPgPreview() {
   const p = ST.pById[ST.pg.cur], box = $('#pgPreview');
   if (!p) { box.innerHTML = '<div class="empty"><i class="bi bi-person-vcard"></i>Pilih pengurus untuk melihat pratinjau kartu.</div>'; return; }
-  box.innerHTML = '<div class="card-h"><div><h3>Pratinjau Kartu</h3><p>54 × 86 mm (CR80 potret)</p></div></div>' + cardHTML(p) +(dapLain(p).length ? '<div class="help" style="margin-top:.5rem;text-align:center">Dapukan lain: ' + dapLain(p).map(x => esc(x.d) + ' (' + esc(x.t) + ')').join(', ') + '</div>' : '') + (CUR_ROLE === 'penerobos' ? '<div class="pv-acts"><button class="btn btn-gold" data-act="cardJpg" data-id="' + p.ID + '"><i class="bi bi-file-earmark-image"></i> Unduh JPG</button></div>' : !isMaster() ? '<div class="pv-acts"><button class="btn btn-gold" data-act="cardJpg" data-id="' + p.ID + '"><i class="bi bi-file-earmark-image"></i> Unduh JPG</button><button class="btn btn-pri" data-act="bimbinganFor" data-id="' + p.ID + '"><i class="bi bi-chat-heart"></i> Kirim Bimbingan</button></div>' : '') +
+  box.innerHTML = '<div class="card-h"><div><h3>Pratinjau Kartu</h3><p>' + (oriLS() ? '86 × 54 mm (CR80 lanskap)' : '54 × 86 mm (CR80 potret)') + '</p></div></div>' + oriToggle() + cardHTML(p) +(dapLain(p).length ? '<div class="help" style="margin-top:.5rem;text-align:center">Dapukan lain: ' + dapLain(p).map(x => esc(x.d) + ' (' + esc(x.t) + ')').join(', ') + '</div>' : '') + (CUR_ROLE === 'penerobos' ? '<div class="pv-acts"><button class="btn btn-gold" data-act="cardJpg" data-id="' + p.ID + '"><i class="bi bi-file-earmark-image"></i> Unduh JPG</button></div>' : !isMaster() ? '<div class="pv-acts"><button class="btn btn-gold" data-act="cardJpg" data-id="' + p.ID + '"><i class="bi bi-file-earmark-image"></i> Unduh JPG</button><button class="btn btn-pri" data-act="bimbinganFor" data-id="' + p.ID + '"><i class="bi bi-chat-heart"></i> Kirim Bimbingan</button></div>' : '') +
     (!isMaster() ? '' : '<div class="pv-acts"><div class="row c2"><button class="btn btn-pri" data-act="printCard" data-id="' + p.ID + '"><i class="bi bi-printer"></i> Cetak</button><button class="btn btn-gold" data-act="cardJpg" data-id="' + p.ID + '"><i class="bi bi-file-earmark-image"></i> Unduh JPG</button></div><button class="btn btn-2" data-act="backCards"><i class="bi bi-credit-card-2-back"></i> Kartu Belakang</button>' +
     '<div class="row c2"><button class="btn btn-2" data-act="editPengurus" data-id="' + p.ID + '"><i class="bi bi-pencil"></i> Ubah</button><button class="btn btn-2" data-act="regenKode" data-id="' + p.ID + '"><i class="bi bi-arrow-repeat"></i> Barcode Baru</button></div>' +
     '<div class="row c2"><button class="btn btn-2" data-act="togglePengurus" data-id="' + p.ID + '"><i class="bi bi-' + (p.Aktif === false ? 'toggle-off' : 'toggle-on') + '"></i> ' + (p.Aktif === false ? 'Aktifkan' : 'Nonaktifkan') + '</button><button class="btn btn-danger" data-act="delPengurus" data-id="' + p.ID + '"><i class="bi bi-trash"></i> Hapus</button></div></div>');
@@ -753,8 +851,7 @@ async function doPrint(html) {
 }
 function printCards(list) {
   if (!list.length) { toast('Pilih pengurus terlebih dahulu (centang di tabel).', 'warn'); return; }
-  let html = ''; for (let i = 0; i < list.length; i += 10) html += '<div class="pcards">' + list.slice(i, i + 10).map(p => '<div class="pcell">' + cardHTML(p) + '</div>').join('') + '</div>';
-  doPrint(html);
+  doPrint(sheetHTML(list, cardHTML));
 }
 async function exportXlsx(sheets, filename) {
   try {
@@ -774,7 +871,7 @@ const pcCard = pc => ({ _pdp: true, Kode: pc.Kode, Nama: pc.Nama || '', Dapukan:
 const pdpTitle = p => 'PENDAMPING ' + String(p.Jenis === 'Desa' ? 'DESA' : 'KELOMPOK');
 const pdpRows = p => p.Nama ? [['TTL', ttlText(p)]].concat(p.Jenis === 'Desa' ? [['Desa', p.Des || '—']] : [['Kelompok', p.Kel || '—'], ['Desa', p.Des || '—']], [['Alamat', p.Alamat || '—']]) : p.Jenis === 'Desa' ? [['Desa', p.Des || '']] : [['Kelompok', p.Kel || ''], ['Desa', p.Des || '']];
 function nextPdpNo() { let m = 0; ST.D.concat(ST.PC).forEach(d => { const x = /^PDP-(\d+)$/.exec(d.Kode || ''); if (x) m = Math.max(m, +x[1]); }); return m + 1; }
-function pdpPrintList(l) { let html = ''; for (let i = 0; i < l.length; i += 10) html += '<div class="pcards">' + l.slice(i, i + 10).map(p => '<div class="pcell">' + cardHTML(p) + '</div>').join('') + '</div>'; doPrint(html); }
+function pdpPrintList(l) { doPrint(sheetHTML(l, cardHTML)); }
 function pdpCardsForm() {
   openModal('<div class="modal-h"><h3>Data &amp; Kartu Pendamping</h3><button class="btn btn-ghost btn-ic btn-sm" data-act="modalClose" aria-label="Tutup"><i class="bi bi-x-lg"></i></button></div><div class="modal-b">' +
     '<p class="ink2" style="margin-bottom:1rem">Daftarkan pendamping (nama, dapukan, kelompok/desa) lalu cetak kartunya. Saat kartu dipindai di sesi pengajian, <b>namanya langsung muncul dan hadir tercatat</b>.</p>' +
@@ -1406,7 +1503,7 @@ function cdPreview() {
   const lg = cfg.LogoData || (cfg.LogoID ? 'https://lh3.googleusercontent.com/d/' + esc(cfg.LogoID) + '=w160' : '');
   $('#lgPv').innerHTML = lg ? '<img alt="Logo" src="' + lg + '">' : '<i class="bi bi-image"></i>';
   const sample = ST.P[0] || { Nama: 'Nama Pengurus', Dapukan: 'Dapukan', Kelompok: 'Kelompok', Desa: 'Desa', Alamat: 'Alamat', Kode: 'NP001' };
-  $('#cdPv').innerHTML = cardHTML(sample, cfg); drawBarcodes($('#cdPv'));
+  $('#cdPv').innerHTML = oriToggle() + cardHTML(sample, cfg); drawBarcodes($('#cdPv'));
 }
 function initCardForm() {
   LOGO_NEW = undefined; cdPreview();
@@ -1560,7 +1657,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '28';
+const APP_VER = '29';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
@@ -1583,6 +1680,10 @@ const ACT = {
   addPengurus: () => pengurusForm(), editPengurus: t => pengurusForm(t.dataset.id), delPengurus: t => delPengurus(t.dataset.id),
   togglePengurus: t => togglePengurus(t.dataset.id), regenKode: t => regenKode(t.dataset.id),
   pickPengurus: (t, e) => { if (e.target.closest('input,button,a')) return; ST.pg.cur = t.dataset.id; rPgTable(); if (matchMedia('(max-width:1180px)').matches) $('#pgPreview').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  setOri: t => {
+    try { localStorage.setItem('np_ori', t.dataset.v === 'ls' ? 'ls' : 'pt'); } catch (e) { }
+    if ($('#cdPv')) cdPreview(); if ($('#pgPreview') && ST.pg && ST.pg.cur) { rPgPreview(); drawBarcodes($('#pgPreview')); } if ($('#bkPv')) { $('#bkPv').innerHTML = backHTML(); const n = $('#bkN'); if (n) n.max = oriLS() ? 9 : 10; } if ($('#pdPv') && ST.pdpCur) { /* dirender ulang saat memilih kartu */ }
+  },
   cardJpg: t => { const p = ST.pById[t.dataset.id]; if (p) downloadCards([p]); },
   backCards: () => backCardsForm(),
   jpgSelected: () => downloadCards(ST.P.filter(p => ST.pg.sel.has(p.ID))),

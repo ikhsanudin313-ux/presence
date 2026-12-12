@@ -74,3 +74,6 @@ Browser tanpa BarcodeDetector (Chrome Windows/Linux/Mac) kini memakai video yang
 
 ## Pembaruan 28 — Semua hasil scan bersuara
 Hadir tepat waktu / terlambat N menit / sudah di scan / kartu tidak dikenal (pengurus & pendamping) diucapkan. Memakai suara Indonesia bila ada; bila tidak, suara bawaan perangkat.
+
+## Pembaruan 29 — ID Card lanskap
+Pilihan Potret/Lanskap (86 × 54 mm) di pratinjau kartu & Pengaturan (disimpan per perangkat). Berlaku untuk pratinjau, cetak (9 kartu/lembar A4), unduh JPG, kartu pendamping, dan kartu belakang.
