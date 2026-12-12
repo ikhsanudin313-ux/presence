@@ -80,3 +80,9 @@ Pilihan Potret/Lanskap (86 × 54 mm) di pratinjau kartu & Pengaturan (disimpan p
 
 ## Pembaruan 30 — Perbaikan hitung terlambat
 Jam mulai/tanggal sesi dibaca lebih toleran (mis. "06:00:00" atau tanggal berjam), sehingga keterlambatan tetap terdeteksi.
+
+## Pembaruan 31 — Terlambat dihitung dari jam saja + kartu lanskap rata tengah
+Terlambat = jam sekarang − jam mulai sesi (tanggal sesi tidak dipakai). Kartu lanskap: logo + nama organisasi + jenis kartu, serta barcode + kodenya, diletakkan di tengah.
+
+## Pembaruan 32 — Absensi dibuka 1 jam sebelum acara
+Hadir (scan, pendamping, presensi manual Hadir) hanya diterima mulai 60 menit sebelum jam mulai sesi; sebelum itu muncul pesan "Absensi belum dibuka" + suara. Izin/Sakit/Alpa manual tetap bisa kapan saja. Dicek juga di server (Kode.gs, konstanta ABSEN_BUKA_MENIT).

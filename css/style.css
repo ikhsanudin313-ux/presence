@@ -447,3 +447,6 @@ table.t{width:100%;border-collapse:collapse;min-width:640px}
   .pcards.ls .idc{width:344px;height:216px;border-radius:12px}
   .pcards.ls .pcell{width:86mm;height:54mm}
 }
+
+.ls-bar{justify-content:center}.ls-bar>div:last-child{text-align:center}.ls-bar .idc-org,.ls-bar .idc-sl{text-align:center}
+.idc.ls .idc-b{text-align:center}.idc.ls .idc-b svg{width:90%;margin:0 auto}

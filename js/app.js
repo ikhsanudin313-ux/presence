@@ -511,12 +511,13 @@ function drawLSFrame(x, W, H, logo, cfg, sub) {
   g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#B45309'); g.addColorStop(.5, '#F59E0B'); g.addColorStop(1, '#B45309'); x.fillStyle = g; x.fillRect(0, H - 5, W, 5);
   x.restore();
   x.strokeStyle = '#E2E8F0'; x.lineWidth = .5; x.beginPath(); x.roundRect(.25, .25, W - .5, H - .5, 12); x.stroke();
-  x.beginPath(); x.arc(26, 23, 14, 0, 7); x.fillStyle = logo ? '#fff' : 'rgba(0,0,0,.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#F59E0B'; x.stroke();
-  if (logo) { x.save(); x.beginPath(); x.arc(26, 23, 13, 0, 7); x.clip(); const sc = Math.min(26 / logo.width, 26 / logo.height); x.drawImage(logo, 26 - logo.width * sc / 2, 23 - logo.height * sc / 2, logo.width * sc, logo.height * sc); x.restore(); }
-  else { x.fillStyle = '#FBBF24'; x.beginPath(); x.arc(25, 23, 6.5, 0, 7); x.fill(); x.fillStyle = '#14532D'; x.beginPath(); x.arc(28, 21, 5.6, 0, 7); x.fill(); }
-  let org = cfgOrg(cfg).toUpperCase(); x.font = '800 10px ' + FFC; while (org.length > 3 && x.measureText(org).width > W - 54 - 12) org = org.slice(0, -1);
-  x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#FBBF24'; x.font = '800 10px ' + FFC; x.fillText(org, 50, 17);
-  x.fillStyle = '#FFFFFF'; x.font = '600 6.5px ' + FFC; x.fillText(sub, 50, 31);
+  let org = cfgOrg(cfg).toUpperCase(); x.font = '800 10px ' + FFC; while (org.length > 3 && x.measureText(org).width > W - 60 - 36) org = org.slice(0, -1);
+  x.font = '800 10px ' + FFC; const ow = x.measureText(org).width; x.font = '600 6.5px ' + FFC; const tw = Math.max(ow, x.measureText(sub).width), gx = (W - (28 + 8 + tw)) / 2, lx = gx + 14, tx = gx + 36 + tw / 2;
+  x.beginPath(); x.arc(lx, 23, 14, 0, 7); x.fillStyle = logo ? '#fff' : 'rgba(0,0,0,.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#F59E0B'; x.stroke();
+  if (logo) { x.save(); x.beginPath(); x.arc(lx, 23, 13, 0, 7); x.clip(); const sc = Math.min(26 / logo.width, 26 / logo.height); x.drawImage(logo, lx - logo.width * sc / 2, 23 - logo.height * sc / 2, logo.width * sc, logo.height * sc); x.restore(); }
+  else { x.fillStyle = '#FBBF24'; x.beginPath(); x.arc(lx - 1, 23, 6.5, 0, 7); x.fill(); x.fillStyle = '#14532D'; x.beginPath(); x.arc(lx + 2, 21, 5.6, 0, 7); x.fill(); }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#FBBF24'; x.font = '800 10px ' + FFC; x.fillText(org, tx, 17);
+  x.fillStyle = '#FFFFFF'; x.font = '600 6.5px ' + FFC; x.fillText(sub, tx, 31);
 }
 async function drawCardCanvasLS(p, cfg) {
   const S = 6, W = 344, H = 216, pdp = !!p._pdp, named = pdp && !!p.Nama, FF = FFC;
@@ -548,9 +549,9 @@ async function drawCardCanvasLS(p, cfg) {
     if (big && !r[1]) { x.strokeStyle = '#94A3B8'; x.setLineDash([1, 1.6]); x.lineWidth = .6; x.beginPath(); x.moveTo(vx, ry + 9.5); x.lineTo(X0 + RW, ry + 9.5); x.stroke(); x.setLineDash([]); ry += 19; }
     else { x.fillStyle = '#0F172A'; const ls = wrapText(x, r[1], X0 + RW - vx, 2); ls.forEach((l, i) => x.fillText(l, vx, ry + i * 9.86)); ry += big ? 19 : ls.length * 9.86 + 2; }
   });
-  const bc = code128(String(p.Kode)), k = RW / bc.w, by = 168; x.fillStyle = '#000';
-  const re = /M(\d+) 0h(\d+)/g; let m; while ((m = re.exec(bc.d))) x.fillRect(X0 + (+m[1]) * k, by, (+m[2]) * k, 24);
-  x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '600 6.5px "JetBrains Mono", ui-monospace, Consolas, monospace'; x.fillStyle = '#0F172A'; x.fillText(String(p.Kode), X0, 200);
+  const bc = code128(String(p.Kode)), BW = 180, k = BW / bc.w, bx = X0 + (RW - BW) / 2, by = 168; x.fillStyle = '#000';
+  const re = /M(\d+) 0h(\d+)/g; let m; while ((m = re.exec(bc.d))) x.fillRect(bx + (+m[1]) * k, by, (+m[2]) * k, 24);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '600 6.5px "JetBrains Mono", ui-monospace, Consolas, monospace'; x.fillStyle = '#0F172A'; x.fillText(String(p.Kode), X0 + RW / 2, 200);
   return cv;
 }
 async function drawCardCanvas(p, cfg) {
@@ -1152,7 +1153,7 @@ function renderScanResult() {
   if (!r) { el.className = 'res'; el.innerHTML = '<div class="res-h" style="color:var(--ink2)"><i class="bi bi-upc-scan"></i> Siap memindai</div><div class="help" style="margin-top:.25rem">Hasil pemindaian terakhir tampil di sini.</div>'; return; }
   const p = r.p; el.className = 'res ' + r.type;
   if (!r._pop) { r._pop = 1; scanPopup(r); }
-  const title = { ok: (p && p._pd ? 'PENDAMPING HADIR' : 'SCAN PRESENSI BERHASIL'), dup: (p && p._pd ? 'PENDAMPING SUDAH TERCATAT' : 'SUDAH TERCATAT HADIR'), bad: 'KARTU TIDAK TERDAFTAR / RUSAK' }[r.type], ic = { ok: 'bi-check-circle-fill', dup: 'bi-exclamation-triangle-fill', bad: 'bi-x-octagon-fill' }[r.type];
+  const title = { ok: (p && p._pd ? 'PENDAMPING HADIR' : 'SCAN PRESENSI BERHASIL'), dup: (p && p._pd ? 'PENDAMPING SUDAH TERCATAT' : 'SUDAH TERCATAT HADIR'), bad: r.gate ? 'ABSENSI BELUM DIBUKA' : 'KARTU TIDAK TERDAFTAR / RUSAK' }[r.type], ic = { ok: 'bi-check-circle-fill', dup: 'bi-exclamation-triangle-fill', bad: 'bi-x-octagon-fill' }[r.type];
   el.innerHTML = '<div class="res-h"><i class="bi ' + ic + '"></i> ' + title + '<span class="mono" style="margin-left:auto;font-weight:500">' + esc(r.time) + '</span></div>' +
     (p ? '<div class="res-b">' + avatarHTML(p, 'big-av') + '<div style="min-width:0"><div class="mono mute">' + esc(p.Kode) + '</div><b style="font-size:1.0625rem;line-height:1.4rem;display:block">' + esc(p.Nama) + '</b><span class="ink2" style="font-size:.8125rem">' + esc(p.Dapukan) + ' · Kelompok ' + esc(p.Kelompok) + '</span></div></div>' + (r.type === 'ok' && r.late ? '<div class="help" style="margin-top:.5rem;color:#b45309;font-weight:700"><i class="bi bi-alarm"></i> Terlambat ' + lateTxt(r.late) + '</div>' : '') + (r.type === 'dup' && r.first ? '<div class="help" style="margin-top:.5rem">Tercatat pertama pukul <b class="mono">' + esc(String(r.first).slice(11, 19)) + '</b>. Scan ganda ditolak.</div>' : '') :
       '<div style="margin-top:.5rem"><div class="mono" style="color:var(--rose-d);font-weight:600;word-break:break-all">' + esc(r.code) + '</div><div class="help" style="margin-top:.25rem">' + esc(r.msg || 'Kode tidak cocok dengan data pengurus aktif. Bersihkan kartu atau gunakan presensi manual.') + '</div></div>');
@@ -1162,22 +1163,30 @@ let POP_T = 0;
 function scanPopup(r) {
   const p = r.p, old = $('#scPop'); if (old) old.remove(); clearTimeout(POP_T);
   const ok = r.type === 'ok', dup = r.type === 'dup';
-  const title = ok ? (p && p._pd ? 'Pendamping hadir' : 'Hadir') : dup ? 'Sudah tercatat' : 'Kartu tidak dikenal';
+  const title = ok ? (p && p._pd ? 'Pendamping hadir' : 'Hadir') : dup ? 'Sudah tercatat' : r.gate ? 'Absensi belum dibuka' : 'Kartu tidak dikenal';
   const ic = ok ? 'bi-check-circle-fill' : dup ? 'bi-exclamation-triangle-fill' : 'bi-x-octagon-fill';
   const photo = p && p.FotoID ? '<img alt="" src="https://lh3.googleusercontent.com/d/' + esc(p.FotoID) + '=w480">' : '';
   const d = document.createElement('div'); d.id = 'scPop'; d.className = 'sc-pop ' + r.type; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
   d.innerHTML = '<div class="sc-pop-c">' + (p ? '<div class="sc-pop-ph">' + esc(initials(p.Nama)) + photo + '</div>' +
       '<div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-n">' + esc(p.Nama) + '</div><div class="sc-pop-d">' + esc(p.Dapukan || '') + (p.Kelompok ? ' · ' + esc(p.Kelompok) : '') + '</div>' + (ok && r.late ? '<div class="sc-pop-s" style="color:#b45309;font-weight:700"><i class="bi bi-alarm"></i> Terlambat ' + lateTxt(r.late) + '</div>' : '') + (dup && r.first ? '<div class="sc-pop-s">Tercatat pukul ' + esc(String(r.first).slice(11, 16)) + '</div>' : '')
-    : '<div class="sc-pop-ph"><i class="bi bi-x-lg"></i></div><div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-d mono">' + esc(r.code || '') + '</div>') + '</div>';
-  speak(!p ? 'Kartu tidak dikenal' : ok ? p.Nama + (r.late ? ', terlambat ' + lateTxt(r.late) : (p._pd ? ', pendamping hadir' : ', hadir tepat waktu')) : dup ? p.Nama + ', sudah di scan' : 'Kartu tidak dikenal');
+    : '<div class="sc-pop-ph"><i class="bi bi-x-lg"></i></div><div class="sc-pop-t"><i class="bi ' + ic + '"></i> ' + title + '</div><div class="sc-pop-d' + (r.gate ? '' : ' mono') + '">' + esc(r.gate ? r.msg.replace('Absensi belum dibuka. ', '') : r.code || '') + '</div>') + '</div>';
+  speak(!p ? (r.gate ? 'Absensi belum dibuka' : 'Kartu tidak dikenal') : ok ? p.Nama + (r.late ? ', terlambat ' + lateTxt(r.late) : (p._pd ? ', pendamping hadir' : ', hadir tepat waktu')) : dup ? p.Nama + ', sudah di scan' : 'Kartu tidak dikenal');
   d.onclick = () => d.remove(); document.body.appendChild(d);
   POP_T = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 250); }, ok ? 2200 : 3000);
 }
+/* Absensi (Hadir) dibuka 60 menit sebelum acara mulai. Mengembalikan pesan bila belum dibuka, '' bila sudah. */
+const BUKA_MENIT = 60;
+function gateMsg(j) {
+  if (!j) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(j.Tanggal || '')), t = /(\d{1,2}):(\d{2})/.exec(String(j.Mulai || '')); if (!m || !t) return '';
+  const buka = new Date(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]).getTime() - BUKA_MENIT * 60000; if (Date.now() >= buka) return '';
+  const b = new Date(buka), same = b.getFullYear() + '-' + pad(b.getMonth() + 1) + '-' + pad(b.getDate()) === todayStr();
+  return 'Absensi belum dibuka. Dibuka 1 jam sebelum acara mulai, pukul ' + pad(b.getHours()) + ':' + pad(b.getMinutes()) + (same ? '' : ' (' + fmtTgl(b.getFullYear() + '-' + pad(b.getMonth() + 1) + '-' + pad(b.getDate())) + ')') + '.';
+}
 /* Keterlambatan: menit sejak jam mulai sesi (hanya bila discan di hari yang sama) */
-function lateMin(j) {
+function lateMin(j) {   // terlambat = jam sekarang − jam mulai sesi (tanggal sesi tidak dipakai, agar jadwal yang salah tanggal tetap terbaca)
   if (!j) return 0;
-  const tg = String(j.Tanggal || '').slice(0, 10), mm = /(\d{1,2}):(\d{2})/.exec(String(j.Mulai || ''));
-  if (!mm || tg !== todayStr()) return 0;
+  const mm = /(\d{1,2}):(\d{2})/.exec(String(j.Mulai || '')); if (!mm) return 0;
   const n = new Date(), d = n.getHours() * 60 + n.getMinutes() - (+mm[1] * 60 + +mm[2]);
   return d > 0 ? d : 0;
 }
@@ -1213,6 +1222,7 @@ function doScan(raw, metode) {
   const code = String(raw).trim().toUpperCase(), j = ST.jById[ST.sc.jadwalId], time = nowStr().slice(11, 19);
   if (!j) { toast('Pilih sesi terlebih dahulu.', 'warn'); return; }
   if (j.Status === 'Selesai') { toast('Sesi sudah ditutup.', 'warn'); return; }
+  const gm = gateMsg(j); if (gm) { ST.sc.last = { type: 'bad', gate: 1, code, time, msg: gm }; beep('bad'); renderScanResult(); toast(gm, 'warn'); return; }
   if (isPdpCode(code) && !ST.pByKode[code]) {
     const pc = ST.PC.find(x => x.Kode === code), used = ST.D.find(d => d.JadwalID === j.ID && d.Kode === code);
     if (used) { beep('dup'); ST.sc.last = { type: 'dup', p: { Nama: used.Nama, Dapukan: used.Dapukan, Kelompok: used.Kelompok || used.Desa, Kode: code, _pd: true, FotoID: ((ST.PC.find(x => x.Kode === code) || {}).FotoID) || '' }, time, first: used.Waktu }; renderScanResult(); return; }
@@ -1247,6 +1257,7 @@ function manualSubmit(ev) {
   const p = ST.pById[ST.sc.mnSel] || ST.pByKode[code] || ST.act.filter(x => x.Nama.toLowerCase() === v.toLowerCase())[0];
   if (!j) { err.textContent = 'Pilih sesi terlebih dahulu.'; return; }
   if (!p) { err.textContent = 'Pilih pengurus dari daftar terlebih dahulu.'; return; }
+  const status0 = ($('input[name=mnS]:checked') || {}).value, gm = status0 === 'Hadir' ? gateMsg(j) : ''; if (gm) { err.textContent = gm; return; }
   const status = $('input[name=mnS]:checked').value, ket = $('#mnK').value.trim();
   if (status === 'Izin' && ket.length < 3) { err.textContent = 'Izin wajib disertai alasan. Tulis alasan di bawah, lalu tekan Simpan Izin.'; $('#mnIzinBtn').classList.remove('hide'); $('#mnK').focus(); return; }
   $('#mnIzinBtn').classList.add('hide');
@@ -1659,7 +1670,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '30';
+const APP_VER = '32';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
