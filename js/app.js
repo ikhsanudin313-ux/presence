@@ -1175,8 +1175,10 @@ function scanPopup(r) {
 }
 /* Keterlambatan: menit sejak jam mulai sesi (hanya bila discan di hari yang sama) */
 function lateMin(j) {
-  if (!j || !j.Tanggal || !/^\d{2}:\d{2}$/.test(j.Mulai || '') || j.Tanggal !== todayStr()) return 0;
-  const n = nowStr().slice(11, 16), m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), d = m(n) - m(j.Mulai);
+  if (!j) return 0;
+  const tg = String(j.Tanggal || '').slice(0, 10), mm = /(\d{1,2}):(\d{2})/.exec(String(j.Mulai || ''));
+  if (!mm || tg !== todayStr()) return 0;
+  const n = new Date(), d = n.getHours() * 60 + n.getMinutes() - (+mm[1] * 60 + +mm[2]);
   return d > 0 ? d : 0;
 }
 const lateTxt = n => n >= 60 ? Math.floor(n / 60) + ' jam' + (n % 60 ? ' ' + (n % 60) + ' menit' : '') : n + ' menit';
@@ -1657,7 +1659,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '29';
+const APP_VER = '30';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
