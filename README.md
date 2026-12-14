@@ -92,3 +92,11 @@ Ikon aplikasi (192/512/maskable/apple-touch), ikon tab, logo login, menu samping
 
 ## Pembaruan 34 — Logo diganti ke versi bersih (tanpa latar)
 Ikon & logo bawaan dibuat ulang dari LDII_logo-Photoroom.png.
+
+## Pembaruan 35 — Pengelompokan pengurus (Grup)
+- Grup tetap: 4S Daerah, Tim 7 Daerah, 4S Desa, 4S Kelompok (boleh lebih dari satu per pengurus).
+- Halaman Pengurus: tab grup + jumlah, chip grup di tabel, kotak centang di form, filter Grup di Laporan, kolom Grup di Excel.
+- Backend: kolom `Grup` di sheet Pengurus (dibuat otomatis) → Deploy versi baru.
+
+## Pembaruan 36 — Grup untuk data pendamping
+- Pendamping (kartu) bisa dikelompokkan ke grup yang sama, ada filter grup di daftar & chip grup.

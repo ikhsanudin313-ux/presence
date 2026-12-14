@@ -48,6 +48,9 @@ const cfgOrg = c => (c.CardOrg || c.AppName || 'Absensi Pengajian');
 const tingkatOf = p => (p && p.Tingkat) || 'Daerah';
 const TK_RANK = { Daerah: 0, Desa: 1, Kelompok: 2 };
 const dapLain = p => { let a = p && p.DapukanLain; if (typeof a === 'string') { try { a = JSON.parse(a || '[]'); } catch (e) { a = []; } } return Array.isArray(a) ? a : []; };
+const GRUP = ['4S Daerah', 'Tim 7 Daerah', '4S Desa', '4S Kelompok'];   // urutan tampil
+const grupOf = p => String(p && p.Grup || '').split('|').filter(Boolean);
+const grupChips = p => grupOf(p).map(g => '<span class="chip c-S nodot" style="padding:0 .45rem;margin:.125rem .25rem 0 0;font-size:.6875rem">' + esc(g) + '</span>').join('');
 const dapAll = p => p ? [{ d: p.Dapukan || '', t: tingkatOf(p) }].concat(dapLain(p)) : [];
 
 /* ---------- State ---------- */
@@ -57,7 +60,7 @@ const ST = {
   page: 'dashboard', queue: store.get('np_q') || [], inflight: 0, flushing: false, lastSync: null,
   pg: { page: 1, size: 10, sel: new Set(), cur: null },
   sc: { jadwalId: null, last: null, bad: [], cam: null, camOn: false, lastCode: '', lastAt: 0, sound: true },
-  lap: { from: '', to: '', kel: '', dap: '', lvl: '' },
+  lap: { from: '', to: '', kel: '', dap: '', lvl: '', grp: '' },
   jd: { q: '', st: '' }, charts: {}
 };
 
@@ -383,13 +386,14 @@ RENDER.dashboard = function () {
    HALAMAN: PENGURUS & ID CARD
    ============================================================ */
 function pgFiltered() {
-  const q = ($('#fgQ').value || '').toLowerCase().trim(), kel = $('#fgKel').value, dap = $('#fgDap').value, st = $('#fgSt').value;
+  const q = ($('#fgQ').value || '').toLowerCase().trim(), kel = $('#fgKel').value, dap = $('#fgDap').value, st = $('#fgSt').value, gr = ST.pg.grup || '';
   return ST.P.filter(p => {
+    if (gr === '-' ? grupOf(p).length : gr && grupOf(p).indexOf(gr) < 0) return false;
     if (kel && p.Kelompok !== kel) return false;
     if (dap && !dapAll(p).some(x => x.d === dap)) return false;
     if (st === '1' && p.Aktif === false) return false;
     if (st === '0' && p.Aktif !== false) return false;
-    if (q && (p.Nama + ' ' + p.Kode + ' ' + dapAll(p).map(x => x.d).join(' ') + ' ' + p.Kelompok + ' ' + (p.Desa || '') + ' ' + p.Alamat).toLowerCase().indexOf(q) < 0) return false;
+    if (q && (p.Nama + ' ' + p.Kode + ' ' + dapAll(p).map(x => x.d).join(' ') + ' ' + p.Kelompok + ' ' + (p.Desa || '') + ' ' + p.Alamat + ' ' + grupOf(p).join(' ')).toLowerCase().indexOf(q) < 0) return false;
     return true;
   }).sort((a, b) => String(a.Kode).localeCompare(String(b.Kode)));
 }
@@ -399,6 +403,7 @@ RENDER.pengurus = function () {
   const kel = uniq(ST.P, 'Kelompok'), dap = Array.from(new Set(ST.P.reduce((a, p) => a.concat(dapAll(p).map(x => x.d)), []).filter(Boolean))).sort();
   const sel = (id, def, list) => { const cur = $(id).value; $(id).innerHTML = '<option value="">' + def + '</option>' + list.map(x => '<option>' + esc(x) + '</option>').join(''); $(id).value = list.indexOf(cur) >= 0 ? cur : ''; };
   sel('#fgKel', 'Semua Kelompok', kel); sel('#fgDap', 'Semua Dapukan', dap);
+  rGrupTabs();
   const avg = mean(ST.act.map(p => pStats(p.ID, ST.done).pct));
   $('#pgStats').innerHTML =
     statCard('Total Pengurus', 'bi-people-fill', 'g', ST.P.length, '', '<span class="chip c-H nodot">' + ST.act.length + ' aktif</span>') +
@@ -407,6 +412,11 @@ RENDER.pengurus = function () {
     statCard('Rata-rata Presensi', 'bi-check2-square', 'g', fmtPct(avg), '', '<span class="chip ' + (avg >= ST.config.Target ? 'c-H' : 'c-I') + '">' + (avg >= ST.config.Target ? 'Disiplin Tinggi' : 'Perlu Perhatian') + '</span>');
   rPgTable();
 };
+function rGrupTabs() {
+  const el = $('#pgGrupTabs'); if (!el) return; const cur = ST.pg.grup || '';
+  const n = g => ST.P.filter(p => g === '' ? true : g === '-' ? !grupOf(p).length : grupOf(p).indexOf(g) >= 0).length;
+  el.innerHTML = [['', 'Semua']].concat(GRUP.map(g => [g, g]), [['-', 'Tanpa grup']]).map(x => '<button type="button" data-act="grupTab" data-g="' + esc(x[0]) + '" class="' + (cur === x[0] ? 'on' : '') + '">' + esc(x[1]) + ' <b>' + n(x[0]) + '</b></button>').join('');
+}
 function rPgTable() {
   const list = pgFiltered(), size = ST.pg.size, pages = Math.max(1, Math.ceil(list.length / size));
   if (ST.pg.page > pages) ST.pg.page = pages;
@@ -423,7 +433,7 @@ function rPgTable() {
         (ed ? '<td class="first" style="width:44px"><input type="checkbox" data-chg="selRow" data-id="' + p.ID + '" ' + (ST.pg.sel.has(p.ID) ? 'checked' : '') + ' aria-label="Pilih ' + esc(p.Nama) + '"></td>' : '') +
         '<td class="first"><div class="who">' + avatarHTML(p) + '<div style="min-width:0"><b>' + esc(p.Nama) + '</b><small>' + (p.Aktif === false ? '<span class="chip c-A nodot" style="padding:0 .4rem">Nonaktif</span> ' : '') + esc((p.TempatLahir ? p.TempatLahir + ', ' : '') + (dObj(p.TanggalLahir) ? fmtTgl(p.TanggalLahir, true) + ' · ' + umurOf(p.TanggalLahir) + ' th' : '')) + '</small></div></div></td>' +
         '<td data-l="Barcode"><span class="mono chip c-S nodot" style="padding:.1rem .5rem">' + esc(p.Kode) + '</span></td>' +
-        '<td data-l="Dapukan"><div style="text-align:inherit"><b style="font-weight:600">' + esc(p.Dapukan) + '</b>' + dapLain(p).map(x => '<div style="font-size:.8125rem;font-weight:500">' + esc(x.d) + ' <span class="mute">(' + esc(x.t) + ')</span></div>').join('') + '<small class="mute" style="display:block">Kelompok ' + esc(p.Kelompok) + (p.Desa ? ' · ' + esc(p.Desa) : '') + '</small></div></td>' +
+        '<td data-l="Dapukan"><div style="text-align:inherit"><b style="font-weight:600">' + esc(p.Dapukan) + '</b>' + dapLain(p).map(x => '<div style="font-size:.8125rem;font-weight:500">' + esc(x.d) + ' <span class="mute">(' + esc(x.t) + ')</span></div>').join('') + (grupOf(p).length ? '<div>' + grupChips(p) + '</div>' : '') + '<small class="mute" style="display:block">Kelompok ' + esc(p.Kelompok) + (p.Desa ? ' · ' + esc(p.Desa) : '') + '</small></div></td>' +
         '<td data-l="Kontak" class="mono">' + esc(p.NoHP || '—') + '</td>' +
         '<td data-l="Kehadiran"><span class="mono" style="font-weight:600;color:' + (s.pct >= ST.config.Target ? 'var(--pri-d)' : 'var(--gold-d)') + '">' + fmtPct(s.pct) + '</span></td>' +
         (ed ? '<td data-l="Aksi" style="white-space:nowrap"><button class="btn btn-ghost btn-sm btn-ic" data-act="editPengurus" data-id="' + p.ID + '" aria-label="Ubah"><i class="bi bi-pencil"></i></button><button class="btn btn-ghost btn-sm btn-ic" data-act="printCard" data-id="' + p.ID + '" aria-label="Cetak kartu"><i class="bi bi-printer"></i></button></td>' : '') + '</tr>';
@@ -762,6 +772,7 @@ function pengurusForm(id) {
     '<div class="fld"><label for="fDesa">Desa</label><input class="input" id="fDesa" list="dlDesa" value="' + v('Desa') + '" maxlength="40" placeholder="Contoh: Desa Sukamaju"></div>' +
     '<div class="fld"><label>Dapukan * <small class="mute">(boleh lebih dari satu)</small></label><div id="fDapL"></div><button type="button" class="btn btn-2 btn-sm" id="fDapAdd" style="margin-top:.375rem"><i class="bi bi-plus-lg"></i> Tambah dapukan</button><div class="help">Pada ID Card hanya tampil dapukan dengan tingkat tertinggi (Daerah &gt; Desa &gt; Kelompok), dan tulisan “ID CARD PENGURUS …” mengikuti tingkat itu.</div></div>' +
         '<datalist id="dlKel">' + uniq(ST.P, 'Kelompok').map(x => '<option value="' + esc(x) + '">').join('') + '</datalist><datalist id="dlDesa">' + uniq(ST.P, 'Desa').map(x => '<option value="' + esc(x) + '">').join('') + '</datalist><datalist id="dlDap">' + uniq(ST.P, 'Dapukan').map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>' +
+    '<div class="fld"><label>Grup <small class="mute">(boleh lebih dari satu)</small></label><div class="grp-ck" id="fGrup">' + GRUP.map(g => '<label><input type="checkbox" value="' + esc(g) + '" ' + (p && grupOf(p).indexOf(g) >= 0 ? 'checked' : '') + '><span>' + esc(g) + '</span></label>').join('') + '</div></div>' +
     '<div class="fld"><label for="fAlm">Alamat</label><textarea class="textarea" id="fAlm" maxlength="200">' + v('Alamat') + '</textarea></div>' +
     '<div class="row c2"><div class="fld"><label for="fHp">No. HP / WA</label><input class="input" id="fHp" inputmode="tel" value="' + v('NoHP') + '" maxlength="20"></div><div class="fld"><label for="fAkt">Status</label><select class="select" id="fAkt"><option value="1">Aktif</option><option value="0" ' + (p && p.Aktif === false ? 'selected' : '') + '>Nonaktif</option></select></div></div>' +
     '<div class="err" id="fErr" role="alert"></div></div>' +
@@ -778,7 +789,7 @@ function pengurusForm(id) {
       };
       $('#fPg', box).onsubmit = ev => {
         ev.preventDefault();
-        const rec = { ID: p ? p.ID : '', Nama: $('#fNama').value.trim(), TempatLahir: $('#fTmp').value.trim(), TanggalLahir: $('#fTgl').value, Kelompok: $('#fKel').value.trim(), Desa: $('#fDesa').value.trim(), Alamat: $('#fAlm').value.trim(), NoHP: $('#fHp').value.trim(), Aktif: $('#fAkt').value === '1' };
+        const rec = { ID: p ? p.ID : '', Nama: $('#fNama').value.trim(), TempatLahir: $('#fTmp').value.trim(), TanggalLahir: $('#fTgl').value, Kelompok: $('#fKel').value.trim(), Desa: $('#fDesa').value.trim(), Alamat: $('#fAlm').value.trim(), NoHP: $('#fHp').value.trim(), Aktif: $('#fAkt').value === '1', Grup: [...box.querySelectorAll('#fGrup input:checked')].map(x => x.value).join('|') };
         const ds = [...dapBox.querySelectorAll('.dap-r')].map(x => ({ d: x.querySelector('input').value.trim(), t: x.querySelector('select').value })).filter(x => x.d);
         if (!rec.Nama || !rec.Kelompok || !ds.length) { $('#fErr').textContent = 'Nama, kelompok, dan minimal satu dapukan wajib diisi.'; return; }
         ds.sort((a, b) => TK_RANK[a.t] - TK_RANK[b.t]);                       // urut stabil: tingkat tertinggi jadi dapukan utama
@@ -885,22 +896,23 @@ function pdpCardsForm() {
     '<div class="fld"><label for="pdDp">Dapukan</label><input class="input" id="pdDp" maxlength="60" placeholder="Contoh: Pendamping Kelompok"></div></div>' +
     '<div class="row c2"><div class="fld" id="pdKw"><label for="pdKel">Kelompok</label><input class="input" id="pdKel" maxlength="40" placeholder="Contoh: Tumbang Titi"></div>' +
     '<div class="fld"><label for="pdDes">Desa</label><input class="input" id="pdDes" maxlength="40" placeholder="Contoh: Desa Sukamaju"></div></div>' +
+    '<div class="fld"><label>Grup (boleh lebih dari satu)</label><div class="grp-ck" id="pdGrup">' + GRUP.map(g => '<label><input type="checkbox" value="' + g + '"> ' + g + '</label>').join('') + '</div></div>' +
     '<div class="fld"><label for="pdHp">No. HP</label><input class="input" type="tel" inputmode="tel" id="pdHp" maxlength="20" placeholder="08xxxxxxxxxx"></div>' +
     '<div class="fld"><label for="pdAlm">Alamat</label><input class="input" id="pdAlm" maxlength="150" placeholder="Alamat lengkap"></div>' +
     '<div class="err" id="pdErr" role="alert"></div><div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="submit" class="btn btn-pri" id="pdSave"><i class="bi bi-check2"></i> Simpan Pendamping</button><button type="button" class="btn btn-2 hide" id="pdCancel">Batal ubah</button></div></form>' +
-    '<div class="card-h" style="margin:1.25rem 0 .5rem"><div><h3 style="font-size:1rem">Pendamping Terdaftar <span class="tag" id="pdCnt"></span></h3></div></div><div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem"><button type="button" class="btn btn-gold btn-sm" id="pdJpgAll"><i class="bi bi-file-earmark-image"></i> JPG Semua</button><button type="button" class="btn btn-2 btn-sm" id="pdPrintAll"><i class="bi bi-printer"></i> Cetak Semua</button></div><div id="pdList" class="bim-l"></div>' +
+    '<div class="card-h" style="margin:1.25rem 0 .5rem"><div><h3 style="font-size:1rem">Pendamping Terdaftar <span class="tag" id="pdCnt"></span></h3></div></div><div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem"><button type="button" class="btn btn-gold btn-sm" id="pdJpgAll"><i class="bi bi-file-earmark-image"></i> JPG Semua</button><button type="button" class="btn btn-2 btn-sm" id="pdPrintAll"><i class="bi bi-printer"></i> Cetak Semua</button></div><div class="fld" style="margin-bottom:.5rem"><select class="select" id="pdFg" aria-label="Filter grup"><option value="">Semua grup</option>' + GRUP.map(g => '<option>' + g + '</option>').join('') + '<option value="-">Tanpa grup</option></select></div><div id="pdList" class="bim-l"></div>' +
     '<div id="pdPv" style="display:flex;justify-content:center;margin-top:1rem"></div></div>' +
     '<div class="modal-f"><button type="button" class="btn btn-2" data-act="modalClose">Tutup</button><button type="submit" form="pdForm" class="btn btn-pri" id="pdSave2"><i class="bi bi-check2"></i> Simpan</button></div>',
     box => {
       let ph = null;
       const phPv = src => { $('#pdPhPv', box).innerHTML = '<div class="big-av" style="border-radius:50%">' + (src ? '<img alt="" src="' + src + '">' : '<i class="bi bi-camera"></i>') + '</div>'; };
       $('#pdPh', box).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { ph = await compressPhoto(f); phPv(ph); $('#pdErr', box).textContent = ''; } catch (er) { $('#pdErr', box).textContent = er.message; } };
-      const reg = () => ST.PC.slice().sort((a, b) => a.Kode.localeCompare(b.Kode)), find = k => ST.PC.find(x => x.Kode === k);
+      const reg = () => ST.PC.filter(pc => { const f = $('#pdFg', box).value; return !f || (f === '-' ? !grupOf(pc).length : grupOf(pc).indexOf(f) >= 0); }).sort((a, b) => a.Kode.localeCompare(b.Kode)), find = k => ST.PC.find(x => x.Kode === k);
       const preview = pc => { $('#pdPv', box).innerHTML = pc ? cardHTML(pcCard(pc)) : ''; if (pc) drawBarcodes($('#pdPv', box)); };
       const list = () => { const l = reg(); $('#pdCnt', box).textContent = l.length;
-        $('#pdList', box).innerHTML = l.length ? l.map(pc => '<div class="bim-i" style="align-items:center"><div style="min-width:0;flex:1"><span class="mono mute">' + esc(pc.Kode) + '</span> <b>' + (pc.Nama ? esc(pc.Nama) : '<i class="mute">belum ada nama</i>') + '</b><small class="mute" style="display:block">' + [pc.Dapukan, 'Pend. ' + (pc.Jenis === 'Desa' ? 'Desa' : 'Kelompok'), pc.Jenis === 'Desa' ? '' : pc.Kelompok, pc.Desa].filter(Boolean).map(esc).join(' · ') + '</small></div>' +
+        $('#pdList', box).innerHTML = l.length ? l.map(pc => '<div class="bim-i" style="align-items:center"><div style="min-width:0;flex:1"><span class="mono mute">' + esc(pc.Kode) + '</span> <b>' + (pc.Nama ? esc(pc.Nama) : '<i class="mute">belum ada nama</i>') + '</b><small class="mute" style="display:block">' + [pc.Dapukan, grupOf(pc).join(', '), 'Pend. ' + (pc.Jenis === 'Desa' ? 'Desa' : 'Kelompok'), pc.Jenis === 'Desa' ? '' : pc.Kelompok, pc.Desa].filter(Boolean).map(esc).join(' · ') + '</small></div>' +
           '<div style="display:flex;gap:.125rem"><button type="button" class="btn btn-ghost btn-sm btn-ic" data-pd="view" data-k="' + pc.Kode + '" aria-label="Lihat kartu"><i class="bi bi-eye"></i></button><button type="button" class="btn btn-ghost btn-sm btn-ic" data-pd="edit" data-k="' + pc.Kode + '" aria-label="Ubah"><i class="bi bi-pencil"></i></button><button type="button" class="btn btn-ghost btn-sm btn-ic" data-pd="jpg" data-k="' + pc.Kode + '" aria-label="Unduh JPG"><i class="bi bi-file-earmark-image"></i></button><button type="button" class="btn btn-ghost btn-sm btn-ic" data-pd="print" data-k="' + pc.Kode + '" aria-label="Cetak"><i class="bi bi-printer"></i></button><button type="button" class="btn btn-ghost btn-sm btn-ic" data-pd="del" data-k="' + pc.Kode + '" aria-label="Hapus"><i class="bi bi-trash"></i></button></div></div>').join('') : '<div class="help">Belum ada pendamping terdaftar.</div>'; };
-      const reset = () => { ph = null; $('#pdPh', box).value = ''; phPv(''); ['pdCode', 'pdNm', 'pdDp', 'pdKel', 'pdDes', 'pdTmp', 'pdTgl', 'pdAlm', 'pdHp'].forEach(i => { $('#' + i, box).value = ''; }); $('#pdSave', box).innerHTML = '<i class="bi bi-check2"></i> Simpan Pendamping'; $('#pdCancel', box).classList.add('hide'); };
+      const reset = () => { ph = null; $('#pdPh', box).value = ''; phPv(''); ['pdCode', 'pdNm', 'pdDp', 'pdKel', 'pdDes', 'pdTmp', 'pdTgl', 'pdAlm', 'pdHp'].forEach(i => { $('#' + i, box).value = ''; }); box.querySelectorAll('#pdGrup input').forEach(x => { x.checked = false; }); $('#pdSave', box).innerHTML = '<i class="bi bi-check2"></i> Simpan Pendamping'; $('#pdCancel', box).classList.add('hide'); };
       const jn = () => { $('#pdKw', box).style.display = $('#pdJ', box).value === 'Desa' ? 'none' : ''; };
       $('#pdJ', box).onchange = jn;
       $('#pdCancel', box).onclick = reset;
@@ -908,7 +920,7 @@ function pdpCardsForm() {
         ev.preventDefault(); const nama = $('#pdNm', box).value.trim(), err = $('#pdErr', box); err.textContent = '';
         if (nama.length < 2) { err.textContent = 'Nama pendamping wajib diisi.'; return; }
         const kode = $('#pdCode', box).value || 'PDP-' + pad(nextPdpNo(), 3), jenis = $('#pdJ', box).value;
-        const c = { kode, jenis, nama, dapukan: $('#pdDp', box).value.trim(), kelompok: jenis === 'Desa' ? '' : $('#pdKel', box).value.trim(), desa: $('#pdDes', box).value.trim(), tempatLahir: $('#pdTmp', box).value.trim(), tanggalLahir: $('#pdTgl', box).value, alamat: $('#pdAlm', box).value.trim(), hp: $('#pdHp', box).value.trim() };
+        const c = { kode, jenis, nama, dapukan: $('#pdDp', box).value.trim(), kelompok: jenis === 'Desa' ? '' : $('#pdKel', box).value.trim(), desa: $('#pdDes', box).value.trim(), tempatLahir: $('#pdTmp', box).value.trim(), tanggalLahir: $('#pdTgl', box).value, alamat: $('#pdAlm', box).value.trim(), hp: $('#pdHp', box).value.trim(), grup: [...box.querySelectorAll('#pdGrup input:checked')].map(x => x.value).join('|') };
         try {
           const r = await call('pendamping.kartu', { cards: [c] });
           (r.cards || []).forEach(x => { const i = ST.PC.findIndex(y => y.Kode === x.Kode); if (i >= 0) ST.PC[i] = Object.assign({}, ST.PC[i], x); else ST.PC.push(x); });
@@ -922,7 +934,7 @@ function pdpCardsForm() {
         if (act === 'view') preview(pc);
         else if (act === 'print') pdpPrintList([pcCard(pc)]);
         else if (act === 'jpg') downloadCards([pcCard(pc)]);
-        else if (act === 'edit') { $('#pdCode', box).value = pc.Kode; $('#pdJ', box).value = pc.Jenis === 'Desa' ? 'Desa' : 'Kelompok'; $('#pdNm', box).value = pc.Nama || ''; $('#pdDp', box).value = pc.Dapukan || ''; $('#pdKel', box).value = pc.Kelompok || ''; $('#pdDes', box).value = pc.Desa || ''; $('#pdTmp', box).value = pc.TempatLahir || ''; $('#pdTgl', box).value = pc.TanggalLahir || ''; $('#pdAlm', box).value = pc.Alamat || ''; $('#pdHp', box).value = pc.HP || ''; ph = null; phPv(pc.FotoID ? 'https://lh3.googleusercontent.com/d/' + pc.FotoID + '=w160' : ''); jn(); $('#pdSave', box).innerHTML = '<i class="bi bi-check2"></i> Simpan Perubahan'; $('#pdCancel', box).classList.remove('hide'); preview(pc); $('#pdNm', box).focus(); }
+        else if (act === 'edit') { $('#pdCode', box).value = pc.Kode; $('#pdJ', box).value = pc.Jenis === 'Desa' ? 'Desa' : 'Kelompok'; $('#pdNm', box).value = pc.Nama || ''; $('#pdDp', box).value = pc.Dapukan || ''; $('#pdKel', box).value = pc.Kelompok || ''; $('#pdDes', box).value = pc.Desa || ''; $('#pdTmp', box).value = pc.TempatLahir || ''; $('#pdTgl', box).value = pc.TanggalLahir || ''; $('#pdAlm', box).value = pc.Alamat || ''; $('#pdHp', box).value = pc.HP || ''; box.querySelectorAll('#pdGrup input').forEach(x => { x.checked = grupOf(pc).indexOf(x.value) >= 0; }); ph = null; phPv(pc.FotoID ? 'https://lh3.googleusercontent.com/d/' + pc.FotoID + '=w160' : ''); jn(); $('#pdSave', box).innerHTML = '<i class="bi bi-check2"></i> Simpan Perubahan'; $('#pdCancel', box).classList.remove('hide'); preview(pc); $('#pdNm', box).focus(); }
         else if (act === 'del') {
           if (!await confirmBox('Hapus data pendamping?', 'Hapus <b>' + esc(pc.Nama || pc.Kode) + '</b> (' + esc(pc.Kode) + ')? Kartu yang sudah dicetak tidak berlaku lagi untuk terisi otomatis. Catatan kehadiran lama tetap ada.', 'Hapus', true)) return;
           try { await call('pendamping.kartuDel', { kode: pc.Kode }); ST.PC = ST.PC.filter(x => x.Kode !== pc.Kode); persistSoon(); list(); preview(null); toast('Data pendamping dihapus.'); } catch (e) { toast(e.message, 'err'); }
@@ -930,7 +942,7 @@ function pdpCardsForm() {
       });
       $('#pdPrintAll', box).onclick = () => { const l = reg().map(pcCard); if (!l.length) { toast('Belum ada pendamping terdaftar.', 'warn'); return; } closeModal(); pdpPrintList(l); };
       $('#pdJpgAll', box).onclick = () => { const l = reg().map(pcCard); if (!l.length) { toast('Belum ada pendamping terdaftar.', 'warn'); return; } downloadCards(l); };
-      list(); jn();
+      $('#pdFg', box).onchange = list; list(); jn();
     });
 }
 function pdpRecord(j, code, d) {
@@ -1384,7 +1396,7 @@ async function pollScan() {
    ============================================================ */
 function lapData() {
   const f = ST.lap; let sess = ST.done.filter(j => (!f.from || j.Tanggal >= f.from) && (!f.to || j.Tanggal <= f.to));
-  let ppl = ST.act.filter(p => (!f.kel || p.Kelompok === f.kel) && (!f.dap || p.Dapukan === f.dap));
+  let ppl = ST.act.filter(p => (!f.kel || p.Kelompok === f.kel) && (!f.dap || p.Dapukan === f.dap) && (!f.grp || grupOf(p).indexOf(f.grp) >= 0));
   let rows = ppl.map(p => Object.assign({ p }, pStats(p.ID, sess)));
   if (f.lvl === 'hi') rows = rows.filter(r => r.pct >= 90); else if (f.lvl === 'mid') rows = rows.filter(r => r.pct >= 75 && r.pct < 90); else if (f.lvl === 'lo') rows = rows.filter(r => r.pct < 75);
   rows.sort((a, b) => b.pct - a.pct || a.p.Nama.localeCompare(b.p.Nama));
@@ -1400,13 +1412,14 @@ RENDER.laporan = function () {
   el.innerHTML =
     '<div class="ph"><div><span class="tag"><i class="bi bi-bar-chart-line"></i> Siklus laporan aktif</span><h1 style="margin-top:.5rem">Laporan &amp; <em>Rekapitulasi Presensi</em></h1><p>Statistik kehadiran, persentase per pengurus &amp; dapukan, ekspor Excel dan PDF.</p></div>' +
     '<div class="acts"><button class="btn btn-2" data-act="lapExcel"><i class="bi bi-file-earmark-excel"></i> Unduh Excel (.xlsx)</button><button class="btn btn-pri" data-act="lapPrint"><i class="bi bi-file-earmark-pdf"></i> Cetak / PDF</button></div></div>' +
-    '<div class="card card-p" style="margin-bottom:1rem"><div class="lbl" style="margin-bottom:.625rem"><i class="bi bi-funnel"></i> Filter multivariabel</div><div class="filters f5">' +
+    '<div class="card card-p" style="margin-bottom:1rem"><div class="lbl" style="margin-bottom:.625rem"><i class="bi bi-funnel"></i> Filter multivariabel</div><div class="filters f6">' +
     '<div class="fld" style="margin:0"><label>Dari tanggal</label><input class="input" type="date" id="lfFrom" value="' + f.from + '"></div><div class="fld" style="margin:0"><label>Sampai tanggal</label><input class="input" type="date" id="lfTo" value="' + f.to + '"></div>' +
     '<div class="fld" style="margin:0"><label>Kelompok</label><select class="select" id="lfKel"><option value="">Semua</option>' + kel.map(x => '<option ' + (f.kel === x ? 'selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
     '<div class="fld" style="margin:0"><label>Dapukan</label><select class="select" id="lfDap"><option value="">Semua</option>' + dap.map(x => '<option ' + (f.dap === x ? 'selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
+    '<div class="fld" style="margin:0"><label>Grup</label><select class="select" id="lfGrp"><option value="">Semua</option>' + GRUP.map(x => '<option ' + (f.grp === x ? 'selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>' +
     '<div class="fld" style="margin:0"><label>Tingkat kehadiran</label><select class="select" id="lfLvl"><option value="">Semua</option><option value="hi" ' + (f.lvl === 'hi' ? 'selected' : '') + '>≥ 90%</option><option value="mid" ' + (f.lvl === 'mid' ? 'selected' : '') + '>75–89%</option><option value="lo" ' + (f.lvl === 'lo' ? 'selected' : '') + '>&lt; 75%</option></select></div></div></div>' +
     '<div id="lapBody"></div>';
-  ['lfFrom', 'lfTo', 'lfKel', 'lfDap', 'lfLvl'].forEach(id => { $('#' + id).onchange = () => { ST.lap = { from: $('#lfFrom').value, to: $('#lfTo').value, kel: $('#lfKel').value, dap: $('#lfDap').value, lvl: $('#lfLvl').value }; rLapBody(); }; });
+  ['lfFrom', 'lfTo', 'lfKel', 'lfDap', 'lfGrp', 'lfLvl'].forEach(id => { $('#' + id).onchange = () => { ST.lap = { from: $('#lfFrom').value, to: $('#lfTo').value, kel: $('#lfKel').value, dap: $('#lfDap').value, grp: $('#lfGrp').value, lvl: $('#lfLvl').value }; rLapBody(); }; });
   rLapBody();
 };
 function rLapBody() {
@@ -1456,8 +1469,8 @@ function lapLow() {
 }
 function lapExport() {
   const { sess, rows } = lapData();
-  const head = ['No', 'Kode', 'Nama', 'Kelompok', 'Dapukan'].concat(sess.map(j => 'S' + ST.noOf[j.ID] + ' ' + j.Tanggal)).concat(['Hadir', 'Izin', 'Sakit', 'Alpa', 'Persentase (%)']);
-  const data = rows.map((r, i) => [i + 1, r.p.Kode, r.p.Nama, r.p.Kelompok, r.p.Dapukan].concat(sess.map(j => { const k = ST.kMap[j.ID + '|' + r.p.ID]; return k ? k.Status : 'Alpa'; })).concat([r.h, r.i, r.s, r.a, Math.round(r.pct * 10) / 10]));
+  const head = ['No', 'Kode', 'Nama', 'Kelompok', 'Dapukan', 'Grup'].concat(sess.map(j => 'S' + ST.noOf[j.ID] + ' ' + j.Tanggal)).concat(['Hadir', 'Izin', 'Sakit', 'Alpa', 'Persentase (%)']);
+  const data = rows.map((r, i) => [i + 1, r.p.Kode, r.p.Nama, r.p.Kelompok, r.p.Dapukan, grupOf(r.p).join(', ')].concat(sess.map(j => { const k = ST.kMap[j.ID + '|' + r.p.ID]; return k ? k.Status : 'Alpa'; })).concat([r.h, r.i, r.s, r.a, Math.round(r.pct * 10) / 10]));
   exportXlsx([{ name: 'Rekap Kehadiran', rows: [head].concat(data) }, { name: 'Pendamping', rows: [['No', 'Tanggal', 'Sesi', 'Nama', 'Kelompok', 'Desa', 'Dapukan', 'Jam']].concat(lapPdp().map((x, i) => [i + 1, x.j.Tanggal, x.j.Tema, x.d.Nama, x.d.Kelompok, x.d.Desa, x.d.Dapukan, String(x.d.Waktu).slice(11, 16)])) }, { name: 'Daftar Sesi', rows: [['Sesi', 'Tanggal', 'Tema', 'Pemateri', 'Tempat', 'Pengurus Hadir', 'Pendamping Hadir', 'Total Hadir']].concat(sess.map(j => { const c = sessCounts(j); return [ST.noOf[j.ID], j.Tanggal, j.Tema, joinL(j.Pemateri, '; '), j.Tempat, c.h, c.p, c.tot]; })) }], 'Rekap_Kehadiran_' + todayStr() + '.xlsx');
 }
 function lapPrint() {
@@ -1671,7 +1684,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '34';
+const APP_VER = '36';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
@@ -1694,6 +1707,7 @@ const ACT = {
   addPengurus: () => pengurusForm(), editPengurus: t => pengurusForm(t.dataset.id), delPengurus: t => delPengurus(t.dataset.id),
   togglePengurus: t => togglePengurus(t.dataset.id), regenKode: t => regenKode(t.dataset.id),
   pickPengurus: (t, e) => { if (e.target.closest('input,button,a')) return; ST.pg.cur = t.dataset.id; rPgTable(); if (matchMedia('(max-width:1180px)').matches) $('#pgPreview').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  grupTab: t => { ST.pg.grup = t.dataset.g || ''; ST.pg.page = 1; rGrupTabs(); rPgTable(); },
   setOri: t => {
     try { localStorage.setItem('np_ori', t.dataset.v === 'ls' ? 'ls' : 'pt'); } catch (e) { }
     if ($('#cdPv')) cdPreview(); if ($('#pgPreview') && ST.pg && ST.pg.cur) { rPgPreview(); drawBarcodes($('#pgPreview')); } if ($('#bkPv')) { $('#bkPv').innerHTML = backHTML(); const n = $('#bkN'); if (n) n.max = oriLS() ? 9 : 10; } if ($('#pdPv') && ST.pdpCur) { /* dirender ulang saat memilih kartu */ }
@@ -1706,7 +1720,7 @@ const ACT = {
   pdpDel: t => pdpDelete(t.dataset.id),
   printCard: t => { const p = ST.pById[t.dataset.id]; if (p) printCards([p]); },
   printSelected: () => printCards(ST.P.filter(p => ST.pg.sel.has(p.ID))),
-  exportPengurus: () => exportXlsx([{ name: 'Pengurus', rows: [['Kode', 'Nama', 'Tempat Lahir', 'Tanggal Lahir', 'Kelompok', 'Desa', 'Alamat', 'Dapukan', 'No HP', 'Status']].concat(ST.P.map(p => [p.Kode, p.Nama, p.TempatLahir, p.TanggalLahir, p.Kelompok, p.Desa || '', p.Alamat, p.Dapukan, p.NoHP, p.Aktif === false ? 'Nonaktif' : 'Aktif'])) }], 'Data_Pengurus_' + todayStr() + '.xlsx'),
+  exportPengurus: () => exportXlsx([{ name: 'Pengurus', rows: [['Kode', 'Nama', 'Tempat Lahir', 'Tanggal Lahir', 'Kelompok', 'Desa', 'Alamat', 'Dapukan', 'Grup', 'No HP', 'Status']].concat(ST.P.map(p => [p.Kode, p.Nama, p.TempatLahir, p.TanggalLahir, p.Kelompok, p.Desa || '', p.Alamat, p.Dapukan, grupOf(p).join(', '), p.NoHP, p.Aktif === false ? 'Nonaktif' : 'Aktif'])) }], 'Data_Pengurus_' + todayStr() + '.xlsx'),
   pgPage: t => { ST.pg.page = +t.dataset.n; rPgTable(); },
   addJadwal: () => jadwalForm(), editJadwal: t => jadwalForm(t.dataset.id), delJadwal: t => delJadwal(t.dataset.id),
   statusJadwal: t => setStatusJadwal(t.dataset.id, t.dataset.s), viewPresensi: t => viewPresensi(t.dataset.id),

@@ -450,3 +450,15 @@ table.t{width:100%;border-collapse:collapse;min-width:640px}
 
 .ls-bar{justify-content:center}.ls-bar>div:last-child{text-align:center}.ls-bar .idc-org,.ls-bar .idc-sl{text-align:center}
 .idc.ls .idc-b{text-align:center}.idc.ls .idc-b svg{width:90%;margin:0 auto}
+
+/* Grup pengurus */
+.grp-tabs{display:flex;gap:.375rem;overflow-x:auto;padding-bottom:.625rem;margin-bottom:.25rem;scrollbar-width:thin}
+.grp-tabs button{flex:none;border:1px solid var(--line,#e5e7eb);background:var(--surface,#fff);color:inherit;border-radius:999px;padding:.375rem .875rem;font:inherit;font-size:.8125rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.grp-tabs button b{margin-left:.25rem;font-family:var(--mono,monospace);font-size:.75rem;opacity:.75}
+.grp-tabs button.on{background:#065F46;border-color:#065F46;color:#fff}
+.grp-ck{display:grid;grid-template-columns:1fr 1fr;gap:.375rem}
+.grp-ck label{display:flex;align-items:center;gap:.5rem;padding:.5rem .625rem;border:1px solid var(--line,#e5e7eb);border-radius:var(--r,.625rem);cursor:pointer;font-weight:600;font-size:.8125rem}
+.grp-ck input{width:1.05rem;height:1.05rem;accent-color:#065F46}
+.filters.f6{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:900px){.filters.f6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.filters.f6{grid-template-columns:repeat(2,minmax(0,1fr))}}
