@@ -1675,8 +1675,8 @@ function userForm(username) {
 /* ---------- PWA: pasang di HP ---------- */
 let DEF_INSTALL = null; const IS_STANDALONE = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEF_INSTALL = e; });
-window.addEventListener('appinstalled', () => { DEF_INSTALL = null; const n = $('#navInstall'); if (n) n.classList.add('hide'); toast('Aplikasi terpasang di HP Anda.'); });
-if (IS_STANDALONE()) { const n = $('#navInstall'); if (n) n.classList.add('hide'); }
+window.addEventListener('appinstalled', () => { DEF_INSTALL = null; const n = $('#navInstall'); if (n) n.classList.add('hide'); const l = $('#lgInstall'); if (l) l.classList.add('hide'); toast('Aplikasi terpasang di HP Anda.'); });
+if (IS_STANDALONE()) { const n = $('#navInstall'); if (n) n.classList.add('hide'); const l = $('#lgInstall'); if (l) l.classList.add('hide'); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => null));
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'update' || window.__npUpd) return; window.__npUpd = 1;
@@ -1684,7 +1684,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   b.innerHTML = '<span>Versi baru tersedia.</span><button type="button" class="btn btn-pri btn-sm">Muat ulang</button>';
   b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b);
 });
-const APP_VER = '36';
+const APP_VER = '37';
 async function updateApp() {
   toast('Memperbarui aplikasi…');
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }

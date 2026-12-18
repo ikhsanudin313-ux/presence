@@ -100,3 +100,5 @@ Ikon & logo bawaan dibuat ulang dari LDII_logo-Photoroom.png.
 
 ## Pembaruan 36 — Grup untuk data pendamping
 - Pendamping (kartu) bisa dikelompokkan ke grup yang sama, ada filter grup di daftar & chip grup.
+
+## Pembaruan 37 — Tombol 'Pasang aplikasi di HP' di halaman login (tersembunyi bila sudah terpasang).
